@@ -4,13 +4,21 @@ import SwiftUI
 
 /// The page for a target: film page or series page.
 struct DetailScreen: View {
+    @EnvironmentObject private var model: TVModel
     let target: DetailTarget
 
     var body: some View {
         switch target {
         case .movie(let movie): FilmScreen(film: .iptv(movie))
         case .series(let series): SeriesScreen(show: .iptv(series))
-        case .jellyfin(let item): item.type == "Series" ? AnyView(SeriesScreen(show: .jellyfin(item))) : AnyView(FilmScreen(film: .jellyfin(item)))
+        case .jellyfin(let item):
+            // A season or an episode opens its series (jellyfin-new-season-to-series).
+            let page = model.jellyfin.pageTarget(for: item)
+            if page.isSeries {
+                SeriesScreen(show: .jellyfin(page.item), initialSeason: page.seasonId, focusEpisode: page.episodeId)
+            } else {
+                FilmScreen(film: .jellyfin(item))
+            }
         }
     }
 }

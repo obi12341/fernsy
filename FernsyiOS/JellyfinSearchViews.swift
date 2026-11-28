@@ -211,8 +211,9 @@ private struct OverviewPage: View {
                 CardRow {
                     ForEach(items, id: \.id) { item in
                         NavigationLink(value: DetailTarget.jellyfin(item)) {
-                            PosterCard(title: item.name, image: model.jellyfin.posterURL(item).flatMap(URL.init(string:)),
-                                       rating: item.communityRating, watched: item.type == "Movie" && item.isPlayed)
+                            PosterCard(title: item.cardTitle, image: model.jellyfin.posterURL(item).flatMap(URL.init(string:)),
+                                       rating: item.communityRating, watched: item.type == "Movie" && item.isPlayed,
+                                       badge: item.cardDetail)
                                 .frame(width: 120)
                         }
                         .buttonStyle(.plain)

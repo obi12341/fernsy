@@ -229,8 +229,8 @@ struct JellyfinPoster: View {
     let item: JFItem
 
     var body: some View {
-        PosterCard(title: item.name, imageURL: jellyfin.posterURL(item), rating: item.communityRating,
-                   isFavorite: item.isFavorite, subtitle: item.year.map(String.init),
+        PosterCard(title: item.cardTitle, imageURL: jellyfin.posterURL(item), rating: item.communityRating,
+                   isFavorite: item.isFavorite, subtitle: item.cardDetail ?? item.year.map(String.init),
                    watched: item.isPlayed, fraction: item.progress,
                    unwatchedCount: item.isSeries ? item.userData?.unplayedItemCount : nil)
     }
@@ -239,11 +239,15 @@ struct JellyfinPoster: View {
 // MARK: - Detail
 
 struct JellyfinItemDetailView: View {
+    @EnvironmentObject private var jellyfin: JellyfinStore
     let item: JFItem
 
     var body: some View {
-        if item.isSeries {
-            JellyfinSeriesDetailView(seriesId: item.id, fallback: item)
+        // A season or an episode opens its series (jellyfin-new-season-to-series).
+        let target = jellyfin.pageTarget(for: item)
+        if target.isSeries {
+            JellyfinSeriesDetailView(seriesId: target.item.id, fallback: target.item,
+                                     initialSeasonId: target.seasonId, episodeId: target.episodeId)
         } else {
             JellyfinFilmDetailView(itemId: item.id, fallback: item)
         }
@@ -390,14 +394,19 @@ struct JellyfinSeriesDetailView: View {
     @EnvironmentObject private var app: AppModel
     let seriesId: String
     let fallback: JFItem
+    /// The season to select first and the episode to scroll to, when a season or episode card
+    /// opened the page (jellyfin-new-season-to-series).
+    var initialSeasonId: String? = nil
+    var episodeId: String? = nil
     @State private var seasonId: String?
+    @State private var scrolledToEpisode = false
 
     var body: some View {
         let listed = jellyfin.series.first { $0.id == seriesId } ?? fallback
         var item = jellyfin.details[seriesId] ?? listed
         item.userData = listed.userData ?? item.userData
         let seasons = jellyfin.seasons[seriesId] ?? []
-        return ScrollView {
+        return ScrollViewReader { proxy in ScrollView {
             JellyfinDetailHeader(item: item) {
                 MetaLine(item: item)
                 HStack(spacing: 12) {
@@ -412,6 +421,14 @@ struct JellyfinSeriesDetailView: View {
             episodesSection(seasons)
                 .padding(32)
         }
+        .onChange(of: jellyfin.episodes[seasonId ?? ""]?.count ?? 0) { _, count in
+            // Once the opened episode's season is listed, bring the episode into view.
+            guard let episodeId, !scrolledToEpisode, count > 0, seasonId == initialSeasonId,
+                  jellyfin.episodes[seasonId ?? ""]?.contains(where: { $0.id == episodeId }) == true else { return }
+            scrolledToEpisode = true
+            withAnimation { proxy.scrollTo(episodeId, anchor: .center) }
+        }
+        }
         .ignoresSafeArea(edges: .top)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .overlay(alignment: .top) { JellyfinStatusBanner().padding(.top, 52) }
@@ -422,8 +439,13 @@ struct JellyfinSeriesDetailView: View {
             _ = await (detail, list)
             if seasonId == nil {
                 let loaded = jellyfin.seasons[seriesId] ?? []
-                // Start with the first season that still has unwatched episodes.
-                seasonId = (loaded.first { !$0.isPlayed } ?? loaded.first)?.id
+                // The season a card asked for, else the first season that still has unwatched
+                // episodes.
+                if let initialSeasonId, loaded.contains(where: { $0.id == initialSeasonId }) {
+                    seasonId = initialSeasonId
+                } else {
+                    seasonId = (loaded.first { !$0.isPlayed } ?? loaded.first)?.id
+                }
             }
         }
         .task(id: seasonId) {
@@ -457,6 +479,9 @@ struct JellyfinSeriesDetailView: View {
                 LazyVStack(spacing: 10) {
                     ForEach(jellyfin.episodes[seasonId] ?? []) { episode in
                         JellyfinEpisodeRow(episode: episode)
+                            .background(episode.id == episodeId ? Color.accentColor.opacity(0.12) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 10))
+                            .id(episode.id)
                             .contentShape(Rectangle())
                             .onTapGesture { app.play(jellyfin: episode) }
                             .contextMenu { JellyfinItemMenu(item: episode) }

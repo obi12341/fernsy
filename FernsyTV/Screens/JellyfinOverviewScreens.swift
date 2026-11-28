@@ -100,8 +100,8 @@ struct JellyfinOverviewPage: View {
         // Almost finished series say how many episodes are left instead of the count circle.
         let almost = left.map { JellyfinOverview.Rules.almostDoneLeft.contains($0) && (item.recursiveItemCount ?? 0) > $0 } ?? false
         return NavigationLink(value: DetailTarget.jellyfin(item)) {
-            PosterCard(title: item.name, image: store.posterURL(item).flatMap(URL.init(string:)), rating: item.communityRating,
-                       badge: almost ? String(localized: "\(left ?? 0) episodes left") : nil, badgeColor: Color(hex: 0x6C65F0),
+            PosterCard(title: item.cardTitle, image: store.posterURL(item).flatMap(URL.init(string:)), rating: item.communityRating,
+                       badge: almost ? String(localized: "\(left ?? 0) episodes left") : item.cardDetail, badgeColor: Color(hex: 0x6C65F0),
                        count: almost ? nil : item.userData?.unplayedItemCount,
                        watched: item.type == "Movie" && item.isPlayed)
         }

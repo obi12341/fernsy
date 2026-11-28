@@ -893,8 +893,10 @@ simulator (about 12 minutes for all): sign-in, tab bar, Live TV (preview, single
 pinning), guide, player and strip, recordings, settings, Start, grids, film and series pages,
 Jellyfin, search. Tests that need the local test Jellyfin skip without it (CI has none): start it
 with `scripts/jellyfin-test-server.sh` (Docker; container `fernsy-jf-fixtures` on 127.0.0.1:8097,
-user `fixture`, an 8-minute film resuming at 2:30 and three 2-minute episodes, the first two
-watched; `--surround` adds a library "Surround" with three one-minute films with one tone per
+user `fixture`, an 8-minute film resuming at 2:30 and three 2-minute episodes of "Fixture Show",
+the first two watched, plus "Later Show" with two seasons of two short episodes, Season 1
+watched, so Jellyfin's "latest" lists "Season 2" as a season and Fixture Show S01E03 as an
+episode; internet metadata is off for the series library; `--surround` adds a library "Surround" with three one-minute films with one tone per
 channel, AC-3 5.1, E-AC-3 5.1 and FLAC 7.1, as FFmpeg's Dolby encoders stop at 5.1, which the UI
 tests do not expect) and remove it afterwards with
 `docker rm -f fernsy-jf-fixtures`. Jellyfin keeps no resume position for items under 5 minutes and

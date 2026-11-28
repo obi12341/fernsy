@@ -24,8 +24,10 @@ enum DetailTarget: Hashable {
         switch target {
         case .series(let series), .episode(_, let series): return .series(series)
         case .jellyfin(let item):
-            guard item.type == "Episode", let id = item.seriesId else { return nil }
-            return (jellyfin.series.first { $0.id == id } ?? jellyfin.details[id]).map { .jellyfin($0) }
+            // DetailScreen opens the series of a season or episode with its season selected and the
+            // episode focused, also when the series is not cached (jellyfin-new-season-to-series).
+            guard item.type == "Episode" || item.type == "Season", item.seriesId != nil else { return nil }
+            return .jellyfin(item)
         case .movie, .recording: return nil
         }
     }

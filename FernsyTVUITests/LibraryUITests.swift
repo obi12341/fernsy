@@ -111,10 +111,11 @@ final class DetailPagesUITests: FernsyUITestCase {
         }
         XCTAssertTrue(seriesView.hasFocus, "Series view has no focus:\n\(app.debugDescription)")
         XCUIRemote.shared.press(.select)
-        let show = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jellyfin.item.'")).firstMatch
+        // The Fixture Show by name: the test Jellyfin also has "Later Show", and the grid's sort
+        // may have been changed by another test.
+        let show = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jellyfin.item.' AND label CONTAINS 'Fixture Show'")).firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 10))
-        XCUIRemote.shared.press(.down)
-        XCTAssertTrue(wait(5) { show.hasFocus }, "the series has no focus")
+        focus(show, in: app, moves: [.down, .right, .left], limit: 6)
         XCUIRemote.shared.press(.select)
         let next = app.buttons["series.next"]
         XCTAssertTrue(next.waitForExistence(timeout: 15), "no Next Episode:\n\(app.debugDescription)")

@@ -70,12 +70,16 @@ final class JellyfinOverviewUITests: FernsyUITestCase {
         XCTAssertTrue(numbers.waitForExistence(timeout: 30), "no Übersicht:\n\(app.debugDescription)")
         // The page's start, before the header scrolls away.
         let pageStart = numbers.frame.minX
-        // Down to the rows (focus on the first poster keeps every row at its start).
-        for _ in 0..<3 { remote.press(.down); Thread.sleep(forTimeInterval: 1) }
-        Thread.sleep(forTimeInterval: 2)
+        // Down until Recently Added is on screen (focus on the first poster keeps every row at its
+        // start); how many rows come before it depends on the test Jellyfin's state.
         let screen = app.windows.firstMatch.frame
-        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jellyfin.item.'")).allElementsBoundByIndex
-        let row = posters.filter { $0.frame.minY >= 0 && $0.frame.maxY <= screen.maxY }
+        func onScreen() -> [XCUIElement] {
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jellyfin.item.'")).allElementsBoundByIndex
+                .filter { $0.frame.minY >= 0 && $0.frame.maxY <= screen.maxY }
+        }
+        for _ in 0..<6 where onScreen().isEmpty { remote.press(.down); Thread.sleep(forTimeInterval: 1) }
+        Thread.sleep(forTimeInterval: 2)
+        let row = onScreen()
         XCTAssertFalse(row.isEmpty, "no poster of Recently Added on screen:\n\(app.debugDescription)")
         let edge = row.first { $0.frame.minX < screen.maxX && $0.frame.maxX > screen.maxX }
         XCTAssertNotNil(edge, "no poster reaches past the right edge: \(row.map { Int($0.frame.minX) })")

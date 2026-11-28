@@ -162,7 +162,7 @@ struct StartView: View {
             PagingCarousel(title: title, note: note, items: entries, itemWidth: 160, height: 320) { entry in
                 pageLink(entry) {
                     PosterCard(title: entry.title, imageURL: entry.image?.absoluteString, rating: rating(entry),
-                               subtitle: Self.sourceName(entry.source))
+                               subtitle: entry.cardDetail ?? Self.sourceName(entry.source))
                         .frame(width: 160).fixedSize(horizontal: false, vertical: true)
                 }
                 .contextMenu { menu(entry) }

@@ -92,7 +92,7 @@ struct StartScreen: View {
                             CardRow {
                                 ForEach(added) { entry in
                                     Button { info(entry) } label: {
-                                        PosterCard(title: entry.title, image: entry.image, badge: Self.sourceName(entry.source),
+                                        PosterCard(title: entry.title, image: entry.image, badge: entry.cardDetail ?? Self.sourceName(entry.source),
                                                    badgeColor: entry.source == .jellyfin ? Color(hex: 0x6C65F0) : Color(hex: 0x0F0E12, opacity: 0.65))
                                     }
                                     .buttonStyle(.borderless)
