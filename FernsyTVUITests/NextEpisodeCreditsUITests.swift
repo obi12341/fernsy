@@ -126,7 +126,8 @@ final class NextEpisodeCreditsUITests: FernsyUITestCase {
     private func jellyfinEpisodes() -> [String] {
         jellyfin { call, user, token in
             let items = call("/Items?Recursive=true&IncludeItemTypes=Episode&SortBy=IndexNumber&userId=\(user)", "GET", token, nil)
-            return (items?["Items"] as? [[String: Any]])?.compactMap { $0["Id"] as? String }
+            // Only the Fixture Show: the test Jellyfin also has "Later Show" (jellyfin-new-season-to-series).
+            return (items?["Items"] as? [[String: Any]])?.filter { $0["SeriesName"] as? String == "Fixture Show" }.compactMap { $0["Id"] as? String }
         } ?? []
     }
 

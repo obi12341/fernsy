@@ -1,7 +1,9 @@
 #!/bin/bash
 # jellyfin-test-server.sh: a throwaway Jellyfin for tests on 127.0.0.1:8097 (container fernsy-jf-fixtures, user
 # fixture / fixture-pass) with an 8-minute film (English subtitle file beside it) and a series of three 2-minute episodes
-# (with chapters, the last one "Credits" at 1:40).
+# (with chapters, the last one "Credits" at 1:40). A second series, "Later Show", has two seasons of
+# which Season 1 is watched: Jellyfin's "latest" groups unwatched new episodes, so it lists "Season 2"
+# as a Season item, and the unwatched Fixture Show S01E03 as an Episode (jellyfin-new-season-to-series).
 # --surround adds a library "Surround" with three one-minute films (AC-3 5.1, E-AC-3 5.1,
 # FLAC 7.1); the UI tests expect the library without it.
 # Remove it afterwards: docker rm -f fernsy-jf-fixtures
@@ -65,6 +67,7 @@ chapters() { # file
     touch "$marker"
 }
 for e in 1 2 3; do chapters "shows/Fixture Show/Season 01/Fixture Show S01E0$e.mkv"; done
+for s in 1 2; do for e in 1 2; do clip "shows/Later Show/Season 0$s/Later Show S0${s}E0$e.mkv" 30 "Later S0${s}E0$e"; done; done
 
 docker rm -f fernsy-jf-fixtures >/dev/null 2>&1 || true
 docker run -d --name fernsy-jf-fixtures -p 127.0.0.1:8097:8096 -v "$M:/media:ro" $IMG >/dev/null
@@ -82,7 +85,9 @@ AUTH='MediaBrowser Client="setup", Device="setup", DeviceId="fernsy-setup", Vers
 TOKEN=$(curl -sf -X POST $J/Users/AuthenticateByName -H "$H" -H "Authorization: $AUTH" -d '{"Username":"fixture","Pw":"fixture-pass"}' | python3 -c "import json,sys;print(json.load(sys.stdin)['AccessToken'])")
 A="Authorization: $AUTH, Token=\"$TOKEN\""
 curl -sf -X POST "$J/Library/VirtualFolders?name=Films&collectionType=movies&paths=/media/movies&refreshLibrary=false" -H "$A" -H "$H" -d '{"LibraryOptions":{"EnableRealtimeMonitor":false,"MetadataSavers":[],"TypeOptions":[]}}' >/dev/null
-curl -sf -X POST "$J/Library/VirtualFolders?name=Series&collectionType=tvshows&paths=/media/shows&refreshLibrary=false" -H "$A" -H "$H" -d '{"LibraryOptions":{"EnableRealtimeMonitor":false,"MetadataSavers":[],"TypeOptions":[]}}' >/dev/null
+# No internet metadata: Jellyfin took "Later Show" for a real series.
+curl -sf -X POST "$J/Library/VirtualFolders?name=Series&collectionType=tvshows&paths=/media/shows&refreshLibrary=false" -H "$A" -H "$H" \
+    -d '{"LibraryOptions":{"EnableRealtimeMonitor":false,"MetadataSavers":[],"TypeOptions":[{"Type":"Series","MetadataFetchers":[],"ImageFetchers":[]},{"Type":"Season","MetadataFetchers":[],"ImageFetchers":[]},{"Type":"Episode","MetadataFetchers":[],"ImageFetchers":[]}]}}' >/dev/null
 if [ "$SURROUND" = 1 ]; then
     # No internet metadata: Jellyfin took "Surround AC3 (2024)" for a real film.
     curl -sf -X POST "$J/Library/VirtualFolders?name=Surround&collectionType=movies&paths=/media/surround&refreshLibrary=false" -H "$A" -H "$H" \
@@ -91,7 +96,7 @@ fi
 curl -sf -X POST "$J/Library/Refresh" -H "$A" >/dev/null
 for i in $(seq 1 60); do
     n=$(curl -sf "$J/Items?recursive=true&includeItemTypes=Movie,Episode" -H "$A" | python3 -c "import json,sys;print(json.load(sys.stdin)['TotalRecordCount'])")
-    [ "$n" -ge 4 ] && break; sleep 2
+    [ "$n" -ge 8 ] && break; sleep 2
 done
 # The state the detail page tests expect (DetailPagesUITests): the film resumes at 2:30 and
 # S01E01-02 are watched, so S01E03 is next.
@@ -99,5 +104,7 @@ UID_=$(curl -sf "$J/Users/Me" -H "$A" | python3 -c "import json,sys;print(json.l
 item() { curl -sf "$J/Items?userId=$UID_&recursive=true&includeItemTypes=$1&searchTerm=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$2")" -H "$A" \
     | python3 -c "import json,sys;print(json.load(sys.stdin)['Items'][0]['Id'])"; }
 curl -sf -X POST "$J/UserItems/$(item Movie 'Fixture Film')/UserData?userId=$UID_" -H "$A" -H "$H" -d '{"PlaybackPositionTicks":1500000000}' >/dev/null
-for e in 1 2; do curl -sf -X POST "$J/UserPlayedItems/$(item Episode "S01E0$e")?userId=$UID_" -H "$A" >/dev/null; done
+for e in 1 2; do curl -sf -X POST "$J/UserPlayedItems/$(item Episode "Fixture Show S01E0$e")?userId=$UID_" -H "$A" >/dev/null; done
+# Later Show: Season 1 watched, so "latest" shows Season 2 as a Season.
+for e in 1 2; do curl -sf -X POST "$J/UserPlayedItems/$(item Episode "Later Show S01E0$e")?userId=$UID_" -H "$A" >/dev/null; done
 echo "Jellyfin on $J: $n items (fixture / fixture-pass)"

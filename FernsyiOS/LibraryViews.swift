@@ -4,6 +4,7 @@ import SwiftUI
 
 /// The page for a target: film page or series page.
 struct DetailPage: View {
+    @EnvironmentObject private var model: TVModel
     let target: DetailTarget
 
     var body: some View {
@@ -11,7 +12,13 @@ struct DetailPage: View {
         case .movie(let movie): FilmPage(film: .iptv(movie))
         case .series(let series): SeriesPage(show: .iptv(series))
         case .jellyfin(let item):
-            if item.type == "Series" { SeriesPage(show: .jellyfin(item)) } else { FilmPage(film: .jellyfin(item)) }
+            // A season or an episode opens its series (jellyfin-new-season-to-series).
+            let page = model.jellyfin.pageTarget(for: item)
+            if page.isSeries {
+                SeriesPage(show: .jellyfin(page.item), initialSeason: page.seasonId, showEpisode: page.episodeId)
+            } else {
+                FilmPage(film: .jellyfin(item))
+            }
         }
     }
 }
@@ -424,13 +431,18 @@ struct SeriesPage: View {
 
     @EnvironmentObject private var model: TVModel
     let show: Show
+    /// The season to select first and the episode to scroll to, when a season or episode card
+    /// opened the page (jellyfin-new-season-to-series).
+    var initialSeason: String? = nil
+    var showEpisode: String? = nil
     @State private var info: SeriesInfo?
     @State private var season: String?
+    @State private var scrollTarget: String?
 
     typealias EpisodeEntry = LibraryDetail.EpisodeEntry
 
     var body: some View {
-        ScrollView {
+        ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Color.clear
                     .aspectRatio(16 / 9, contentMode: .fit)
@@ -485,6 +497,8 @@ struct SeriesPage: View {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .background(episode.id == showEpisode ? TVTheme.accentLight.opacity(0.18) : .clear, in: .rect(cornerRadius: 10))
+                        .id(episode.id)
                         .accessibilityIdentifier("episode.\(episode.id)")
                         .accessibilityValue(episode.id == nextEpisode?.id ? "next" : episode.watched ? "watched" : "")
                     }
@@ -492,6 +506,10 @@ struct SeriesPage: View {
                 .padding(.horizontal, 16)
             }
             .padding(.bottom, 30)
+        }
+        .onChange(of: scrollTarget) { _, id in
+            if let id { withAnimation { proxy.scrollTo(id, anchor: .center) } }
+        }
         }
         .ignoresSafeArea(edges: .top)
         .background(TVTheme.background.ignoresSafeArea())
@@ -510,8 +528,12 @@ struct SeriesPage: View {
         case .jellyfin(let item):
             await model.jellyfin.loadSeasons(item.id)
             let next = await model.jellyfin.episodeToPlay(seriesId: item.id)
-            if season == nil { season = next?.seasonId ?? model.jellyfin.seasons[item.id]?.first?.id }
+            let listed = model.jellyfin.seasons[item.id] ?? []
+            if season == nil, let initialSeason, listed.contains(where: { $0.id == initialSeason }) { season = initialSeason }
+            if season == nil { season = next?.seasonId ?? listed.first?.id }
             if let season { await model.jellyfin.loadEpisodes(seriesId: item.id, seasonId: season) }
+            // The episode a card opened: scroll to it once its season is listed.
+            if let showEpisode, season == initialSeason, episodes.contains(where: { $0.id == showEpisode }) { scrollTarget = showEpisode }
         }
     }
 

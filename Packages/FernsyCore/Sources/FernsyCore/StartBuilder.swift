@@ -21,6 +21,13 @@ public struct LibraryEntry: Identifiable {
     public let date: Date
     public let open: Target
 
+    /// "Staffel 2" or "S2 F4" for a Jellyfin season or episode card, shown where the card would
+    /// otherwise name its source (jellyfin-new-season-to-series).
+    public var cardDetail: String? {
+        if case .jellyfin(let item) = open { return item.cardDetail }
+        return nil
+    }
+
     public init(id: String, title: String, detail: String, source: Source, image: URL?, progress: Double?, date: Date, open: Target) {
         self.id = id
         self.title = title
@@ -169,7 +176,7 @@ public struct StartBuilder {
         for show in series.sorted(by: { $0.lastModified > $1.lastModified }).prefix(8) { entries.append(Self.entry(show)) }
         for item in jellyfinLatestFilms + jellyfinLatestSeries {
             let date = item.dateCreated.flatMap { try? Date($0, strategy: .iso8601) } ?? .distantPast
-            entries.append(LibraryEntry(id: "jf." + item.id, title: item.name, detail: "Jellyfin", source: .jellyfin,
+            entries.append(LibraryEntry(id: "jf." + item.id, title: item.cardTitle, detail: item.cardDetail ?? "Jellyfin", source: .jellyfin,
                                         image: images.poster(item).flatMap(URL.init(string:)), progress: nil, date: date, open: .jellyfin(item)))
         }
         return Array(entries.sorted { $0.date > $1.date }.prefix(24))

@@ -219,10 +219,16 @@ struct LibraryView: View {
         section = target
         if parts.count > 1 { categoryBySection[target] = parts[1] }
         if target.isJellyfin {
-            // IPTV_SCENE=jellyfinFilms[:<category>[:item:<id>]] opens a Jellyfin item's detail.
+            // IPTV_SCENE=jellyfinFilms[:<category>[:item:<id>]] opens a Jellyfin item's detail: a film
+            // or series, or a season or episode from Übersicht's rows, which opens its series
+            // (jellyfin-new-season-to-series).
             while jellyfin.films.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }
+            var shown: [JFItem] { jellyfin.films + jellyfin.series + jellyfin.latestFilms + jellyfin.latestSeries + jellyfin.resume + jellyfin.nextUp }
+            if parts.count > 3, parts[2] == "item" {
+                for _ in 0..<100 where !shown.contains(where: { $0.id == parts[3] }) { try? await Task.sleep(for: .milliseconds(200)) }
+            }
             if parts.count > 3, parts[2] == "item",
-               let item = (jellyfin.films + jellyfin.series).first(where: { $0.id == parts[3] }) {
+               let item = shown.first(where: { $0.id == parts[3] }) {
                 // After the category list has settled its selection (which resets the path).
                 try? await Task.sleep(for: .seconds(2))
                 path.append(item)

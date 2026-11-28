@@ -179,8 +179,13 @@ struct SeriesScreen: View {
 
     @EnvironmentObject private var model: TVModel
     let show: Show
+    /// The season to select first and the episode to focus, when a season or episode card opened
+    /// the page (jellyfin-new-season-to-series).
+    var initialSeason: String? = nil
+    var focusEpisode: String? = nil
     @State private var info: SeriesInfo?
     @State private var season: String?
+    @FocusState private var focusedEpisode: String?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -237,6 +242,7 @@ struct SeriesScreen: View {
                                          topLeft: episode.id == nextEpisode?.id ? AnyView(Tag(text: Text("Up Next"), background: .white, foreground: TVTheme.focusedText)) : nil)
                             }
                             .buttonStyle(.borderless)
+                            .focused($focusedEpisode, equals: episode.id)
                             .accessibilityIdentifier("episode.\(episode.id)")
                             .accessibilityValue(episode.id == nextEpisode?.id ? "next" : episode.watched ? "watched" : "")
                         }
@@ -265,8 +271,15 @@ struct SeriesScreen: View {
         case .jellyfin(let item):
             await model.jellyfin.loadSeasons(item.id)
             let next = await model.jellyfin.episodeToPlay(seriesId: item.id)
-            if season == nil { season = next?.seasonId ?? model.jellyfin.seasons[item.id]?.first?.id }
+            let listed = model.jellyfin.seasons[item.id] ?? []
+            if season == nil, let initialSeason, listed.contains(where: { $0.id == initialSeason }) { season = initialSeason }
+            if season == nil { season = next?.seasonId ?? listed.first?.id }
             if let season { await model.jellyfin.loadEpisodes(seriesId: item.id, seasonId: season) }
+            // The episode a card opened: focus it once its season is listed.
+            if let focusEpisode, season == initialSeason, episodes.contains(where: { $0.id == focusEpisode }) {
+                try? await Task.sleep(for: .milliseconds(300))
+                focusedEpisode = focusEpisode
+            }
         }
     }
 

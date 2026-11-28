@@ -1042,6 +1042,17 @@
         }
       }
     },
+    "Season %lld": {
+      "comment": "Card line of a Jellyfin season",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staffel %lld"
+          }
+        }
+      }
+    },
     "Sent to the server": {
       "localizations": {
         "de": {
