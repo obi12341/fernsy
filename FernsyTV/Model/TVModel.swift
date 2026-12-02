@@ -27,7 +27,7 @@ final class TVModel: ObservableObject {
     /// The provider server's time zone, for archive requests (catch-up design 2).
     private(set) var serverTimeZone: TimeZone?
     @Published private(set) var categories: [XCategory] = [] {
-        didSet { adultCategoryIDs = Set(categories.filter(LiveRules.isAdultCategory).map(\.id)) }
+        didSet { adultCategoryIDs = Set(categories.filter(isAdultCategory).map(\.id)) }
     }
     /// Kept with `categories`: every visible-channel filter asks it once per channel, and with
     /// 12,000 channels and 300 categories working it out per call froze Live TV.
@@ -90,6 +90,24 @@ final class TVModel: ObservableObject {
             librarySwitched(movies: false, on: showsIPTVSeries)
         }
     }
+    /// Settings › Jugendschutz (tv-ios-hidden-and-youth-protection): the Mac's settings and keys,
+    /// on this device only (not synced, so a child's device stays filtered). Showing adult
+    /// categories re-applies the cached library at once.
+    @Published var showAdult = TVModel.youthSetting(TVModel.showAdultKey, env: "IPTV_SHOWADULT") {
+        didSet {
+            guard showAdult != oldValue else { return }
+            storeYouthSetting(showAdult, Self.showAdultKey)
+            if let lastLibraryCache { apply(lastLibraryCache) }
+        }
+    }
+    @Published var showAdultInRecent = TVModel.youthSetting(TVModel.showAdultInRecentKey, env: "IPTV_ADULTRECENT") {
+        didSet { if showAdultInRecent != oldValue { storeYouthSetting(showAdultInRecent, Self.showAdultInRecentKey) } }
+    }
+    /// The film and series categories as the provider sends them, adult ones included, for the
+    /// list of detected categories; and the library as last applied, for re-applying it.
+    @Published var allMovieCategories: [XCategory] = []
+    @Published var allSeriesCategories: [XCategory] = []
+    var lastLibraryCache: LibraryCache?
     /// A film and series download is running; switching a kind on waits for it.
     var libraryLoading = false
     /// The film, episode or Jellyfin item in the player, nil when none plays.

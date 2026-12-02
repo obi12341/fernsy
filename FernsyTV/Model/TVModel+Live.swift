@@ -81,7 +81,7 @@ extension TVModel {
     // MARK: Hiding and pinning
 
     func isHidden(_ channel: LiveChannel) -> Bool {
-        visibility.isHidden(channel) || isAdult(channel)
+        visibility.isHidden(channel) || (!showAdult && isAdult(channel))
     }
 
     func setHidden(_ channel: LiveChannel, _ hidden: Bool) {
@@ -115,16 +115,43 @@ extension TVModel {
         pushLiveValue(list, "pinned", list.modifiedAt)
     }
 
-    /// Adult content stays hidden on Apple TV, as with the Mac's default setting.
+    /// Marked as adult by the provider or in a category detected as adult; hidden unless
+    /// Jugendschutz shows adult categories (tv-ios-hidden-and-youth-protection).
     func isAdult(_ channel: LiveChannel) -> Bool {
         channel.isAdult || adultCategoryIDs.contains(channel.categoryId ?? "")
     }
 
     // MARK: Lists
 
-    /// Categories the user can see (not hidden, not adult), in the provider's order.
+    /// Categories the user can see (not hidden; adult ones only while Jugendschutz shows them),
+    /// in the provider's order.
     var visibleCategories: [XCategory] {
-        categories.filter { !LiveRules.isAdultCategory($0) && !isCategoryHidden($0) }
+        categories.filter { (showAdult || !adultCategoryIDs.contains($0.id)) && !isCategoryHidden($0) }
+    }
+
+    // MARK: Ausgeblendet (tv-ios-hidden-and-youth-protection)
+
+    /// The account's hidden categories the catalog still has, in the provider's order.
+    var hiddenCategories: [XCategory] {
+        categories.filter { visibility.hiddenCategories.contains($0.id) }
+    }
+
+    /// The account's hidden channels the catalog still has, by name; channels hidden only through
+    /// their category come back with it and are not listed.
+    var hiddenChannels: [LiveChannel] {
+        channels.filter { visibility.hiddenChannels.contains($0.id) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// "Alle einblenden": every hidden category and channel at once.
+    func showAllHidden() {
+        var value = visibility
+        value.hiddenCategories.removeAll()
+        value.hiddenChannels.removeAll()
+        value.modifiedAt = Date()
+        visibility = value
+        store(value.encoded, as: "live.visibility")
+        pushLiveValue(value, "visibility", value.modifiedAt)
     }
 
     var pinnedCategories: [XCategory] {
@@ -135,7 +162,9 @@ extension TVModel {
     func channels(for source: LiveSource) -> [LiveChannel] {
         switch source {
         case .favorites: channels.filter { isFavorite($0) && !isHidden($0) }
-        case .recent: recentChannels.compactMap { id in channels.first { $0.id == id } }.filter { !isHidden($0) }
+        // Adult channels in Zuletzt gesehen only when both Jugendschutz settings are on (Mac rule).
+        case .recent: recentChannels.compactMap { id in channels.first { $0.id == id } }
+            .filter { !isHidden($0) && (showAdultInRecent || !isAdult($0)) }
         case .all: channels.filter { !isHidden($0) }
         case .category(let id): channels.filter { $0.categoryId == id && !isHidden($0) }
         }

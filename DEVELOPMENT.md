@@ -848,6 +848,9 @@ Jellyfin films, series and Recently Added up to n each (in memory, placeholder a
 recordings as if space were short, `IPTV_TESTBIGCATALOG=<n>` repeats the films and series with new
 ids up to n each (a provider-sized catalog from the demo server), `IPTV_TESTBIGCATEGORIES=<n>`
 repeats the live categories up to n (copies without channels, so All Categories scrolls),
+`IPTV_TESTADULTCATEGORIES=<category id,…>` treats those live, film and series categories as adult
+(the demo server has none) and `IPTV_SHOWADULT=0|1` / `IPTV_ADULTRECENT=0|1` set the two Jugendschutz
+settings in memory, as on the Mac (tv-ios-hidden-and-youth-protection),
 `IPTV_TESTREDUCEMOTION=1` keeps a long channel name in the guide shortened as with Reduce Motion on
 (a UI test cannot switch the setting), `IPTV_FRAMESTATS=1` logs late
 frames once per second while any are late ("frames: 7 late of 60"), `IPTV_PLAYERMODE=info|strip` opens the player with that

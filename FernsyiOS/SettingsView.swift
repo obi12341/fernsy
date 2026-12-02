@@ -3,7 +3,8 @@ import FernsyPlayer
 import SwiftUI
 
 /// Settings (ios-app "Settings"): accounts, adding one, the IPTV films and series switches,
-/// playback, iCloud, the log and the version. No recording settings on iPhone and iPad.
+/// playback, hidden categories and channels, youth protection (tv-ios-hidden-and-youth-protection),
+/// iCloud, the log and the version. No recording settings on iPhone and iPad.
 struct SettingsView: View {
     @EnvironmentObject private var model: TVModel
     @AppStorage(SyncStore.enabledKey) private var syncChoices = true
@@ -40,6 +41,16 @@ struct SettingsView: View {
                     NavigationLink { CloudSettingsView() } label: { row(Text(verbatim: "Fernsy Cloud"), Text(verbatim: cloudSummary)) }
                         .accessibilityIdentifier("settings.cloud")
                 }
+                if model.credentials != nil {
+                    NavigationLink { HiddenItemsView() } label: {
+                        row(Text("Hidden"), Text(verbatim: "\(model.hiddenCategories.count + model.hiddenChannels.count)"))
+                    }
+                    .accessibilityIdentifier("settings.hidden")
+                }
+                NavigationLink { YouthProtectionView() } label: {
+                    row(Text("Youth Protection"), Text(model.showAdult ? "Adult Categories Shown" : "Adult Categories Hidden"))
+                }
+                .accessibilityIdentifier("settings.youth")
                 NavigationLink { ICloudSettingsView() } label: {
                     row(Text("iCloud"), Text(model.iCloudAvailable ? (syncChoices ? "On" : "Off") : "Not Available"))
                 }
@@ -261,6 +272,94 @@ private struct ICloudSettingsView: View {
         .background(TVTheme.background.ignoresSafeArea())
         .navigationTitle("iCloud")
         .task { await model.refreshSyncedLogins() }
+    }
+}
+
+/// Settings › Ausgeblendet (tv-ios-hidden-and-youth-protection): the account's hidden categories
+/// and channels; a tap shows one again, "Show All" all of them.
+private struct HiddenItemsView: View {
+    @EnvironmentObject private var model: TVModel
+
+    var body: some View {
+        let categories = model.hiddenCategories, channels = model.hiddenChannels
+        Form {
+            if categories.isEmpty && channels.isEmpty {
+                Text("Nothing is hidden. Hide a channel or a category by touching and holding it in Live TV or All Categories.")
+                    .foregroundStyle(TVTheme.secondary)
+                    .accessibilityIdentifier("hidden.empty")
+            } else {
+                Section {
+                    Button("Show All") { model.showAllHidden() }.accessibilityIdentifier("hidden.showAll")
+                } footer: {
+                    Text("Tap an entry to show it again.")
+                }
+                if !categories.isEmpty {
+                    Section("Categories") {
+                        ForEach(categories, id: \.id) { category in
+                            Button { model.setHidden(category, false) } label: { hiddenRow(category.name) }
+                                .accessibilityIdentifier("hidden.category.\(category.id)")
+                        }
+                    }
+                }
+                if !channels.isEmpty {
+                    Section("Channels") {
+                        ForEach(channels, id: \.id) { channel in
+                            Button { model.setHidden(channel, false) } label: { hiddenRow(channel.name) }
+                                .accessibilityIdentifier("hidden.channel.\(channel.id)")
+                        }
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(TVTheme.background.ignoresSafeArea())
+        .navigationTitle("Hidden")
+    }
+
+    private func hiddenRow(_ name: String) -> some View {
+        HStack {
+            Text(verbatim: name).foregroundStyle(TVTheme.text)
+            Spacer()
+            Label("Show Again", systemImage: "eye").labelStyle(.iconOnly).foregroundStyle(TVTheme.accentLight)
+        }
+    }
+}
+
+/// Settings › Jugendschutz (tv-ios-hidden-and-youth-protection): the Mac's two settings on this
+/// device only, and the categories detected as adult content.
+private struct YouthProtectionView: View {
+    @EnvironmentObject private var model: TVModel
+
+    var body: some View {
+        let detected = model.detectedAdultCategories
+        Form {
+            Section {
+                Toggle("Show adult categories", isOn: $model.showAdult).accessibilityIdentifier("youth.showAdult")
+                Toggle("Show adult channels in Recently Watched", isOn: Binding(get: { model.showAdult && model.showAdultInRecent },
+                                                                                 set: { model.showAdultInRecent = $0 }))
+                    .disabled(!model.showAdult)
+                    .accessibilityIdentifier("youth.showAdultInRecent")
+            } footer: {
+                Text("Fernsy detects adult categories by their name and hides them along with their content. This is not a parental lock. Adult channels appear in Recently Watched only when both are on. These settings apply to this device only.")
+            }
+            Section("Detected categories (\(detected.count))") {
+                if detected.isEmpty {
+                    Text("None detected").foregroundStyle(TVTheme.secondary)
+                } else {
+                    ForEach(detected.indices, id: \.self) { index in
+                        LabeledContent {
+                            Text(verbatim: detected[index].kind).foregroundStyle(TVTheme.secondary)
+                        } label: {
+                            Text(verbatim: detected[index].category.name).lineLimit(1).truncationMode(.middle)
+                        }
+                        .accessibilityIdentifier("youth.detected.\(detected[index].category.id)")
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(TVTheme.background.ignoresSafeArea())
+        .navigationTitle("Youth Protection")
     }
 }
 
