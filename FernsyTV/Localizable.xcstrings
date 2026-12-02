@@ -373,6 +373,26 @@
         }
       }
     },
+    "Adult Categories Hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erwachsene ausgeblendet"
+          }
+        }
+      }
+    },
+    "Adult Categories Shown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erwachsene sichtbar"
+          }
+        }
+      }
+    },
     "Agree": {
       "localizations": {
         "de": {
@@ -633,6 +653,16 @@
         }
       }
     },
+    "CATEGORIES": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KATEGORIEN"
+          }
+        }
+      }
+    },
     "Category: %@": {
       "localizations": {
         "de": {
@@ -649,6 +679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sender"
+          }
+        }
+      }
+    },
+    "CHANNELS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SENDER"
           }
         }
       }
@@ -673,6 +713,16 @@
         }
       }
     },
+    "Click an entry to show it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke einen Eintrag an, um ihn wieder einzublenden."
+          }
+        }
+      }
+    },
     "Click: Back to Live": {
       "localizations": {
         "de": {
@@ -689,6 +739,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verbunden"
+          }
+        }
+      }
+    },
+    "DETECTED CATEGORIES (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ERKANNTE KATEGORIEN (%lld)"
+          }
+        }
+      }
+    },
+    "Detected categories (%lld)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erkannte Kategorien (%lld)"
           }
         }
       }
@@ -723,12 +793,52 @@
         }
       }
     },
+    "Fernsy detects adult categories by their name and hides them along with their content. This is not a parental lock. Adult channels appear in Recently Watched only when both are on. These settings apply to this Apple TV only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fernsy erkennt Erwachsenen-Kategorien am Namen und blendet sie samt ihren Inhalten aus. Das ist keine Kindersicherung. Unter „Zuletzt gesehen“ erscheinen Erwachsenen-Sender nur, wenn beides eingeschaltet ist. Die Einstellungen gelten nur für dieses Apple TV."
+          }
+        }
+      }
+    },
+    "Fernsy detects adult categories by their name and hides them along with their content. This is not a parental lock. Adult channels appear in Recently Watched only when both are on. These settings apply to this device only.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fernsy erkennt Erwachsenen-Kategorien am Namen und blendet sie samt ihren Inhalten aus. Das ist keine Kindersicherung. Unter „Zuletzt gesehen“ erscheinen Erwachsenen-Sender nur, wenn beides eingeschaltet ist. Die Einstellungen gelten nur für dieses Gerät."
+          }
+        }
+      }
+    },
     "For live TV, catch-up, movies, series and recordings. Switching the TV takes a few seconds of black picture, also when you change channels. The TV only switches when “Match Content” is on in the Apple TV’s Settings › Video and Audio.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Für Live-TV, Catch-up, Filme, Serien und Aufnahmen. Das Umschalten zeigt einige Sekunden Schwarzbild, auch beim Senderwechsel. Der Fernseher schaltet nur um, wenn „Inhalt anpassen“ in den Einstellungen des Apple TV unter „Video und Audio“ eingeschaltet ist."
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeblendet"
+          }
+        }
+      }
+    },
+    "Hide a channel or a category with a long press in Live TV or All Categories.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sender und Kategorien blendest du mit langem Drücken in Live TV oder „Alle Kategorien“ aus."
           }
         }
       }
@@ -833,6 +943,16 @@
         }
       }
     },
+    "None detected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine erkannt"
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "de": {
@@ -849,6 +969,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht verbunden"
+          }
+        }
+      }
+    },
+    "Nothing is hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts ist ausgeblendet"
+          }
+        }
+      }
+    },
+    "Nothing is hidden. Hide a channel or a category by touching and holding it in Live TV or All Categories.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts ist ausgeblendet. Sender und Kategorien blendest du aus, indem du sie in Live TV oder „Alle Kategorien“ gedrückt hältst."
           }
         }
       }
@@ -879,6 +1019,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "Show adult categories": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erwachsenen-Kategorien anzeigen"
+          }
+        }
+      }
+    },
+    "Show adult channels in Recently Watched": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erwachsenen-Sender unter „Zuletzt gesehen“ anzeigen"
+          }
+        }
+      }
+    },
+    "Show Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einblenden"
+          }
+        }
+      }
+    },
+    "Show All": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle einblenden"
           }
         }
       }
@@ -949,6 +1129,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schaltet den Fernseher auf die Bildfrequenz und den HDR-Modus dessen um, was von diesem Server läuft. Der Fernseher schaltet nur um, wenn „Inhalt anpassen“ in den Einstellungen des Apple TV unter „Video und Audio“ eingeschaltet ist."
+          }
+        }
+      }
+    },
+    "Tap an entry to show it again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Eintrag, um ihn wieder einzublenden."
           }
         }
       }
@@ -2829,6 +3019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deine Aufnahmen"
+          }
+        }
+      }
+    },
+    "Youth Protection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jugendschutz"
           }
         }
       }

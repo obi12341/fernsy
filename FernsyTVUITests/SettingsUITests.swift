@@ -10,7 +10,10 @@ final class SettingsUITests: FernsyUITestCase {
         let row = app.buttons["settings.recordings"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no settings:\n\(app.debugDescription)")
         XCTAssertTrue(app.staticTexts["settings.version"].exists)
-        XCTAssertFalse(app.staticTexts["Jugendschutz"].exists || app.staticTexts["Youth Protection"].exists)
+        // Youth protection and the hidden list are offered since tv-ios-hidden-and-youth-protection
+        // (the earlier decision against youth protection rows was reversed on 2026-12-02).
+        XCTAssertTrue(app.buttons["settings.youth"].exists, "no Youth Protection row")
+        XCTAssertTrue(app.buttons["settings.hidden"].exists, "no Hidden row")
         shot("settings", app)
 
         remote.press(.down)

@@ -146,19 +146,65 @@ extension TVModel {
         if !Self.skipKeychain { UserDefaults.standard.set(value, forKey: key) }
     }
 
-    private func apply(_ cache: LibraryCache) {
+    /// Films and series from the cache; adult categories and their items only while Jugendschutz
+    /// shows them (tv-ios-hidden-and-youth-protection).
+    func apply(_ cache: LibraryCache) {
+        lastLibraryCache = cache
         #if DEBUG
         let cache = Self.debugEnlarged(cache)
         #endif
         let decoder = JSONDecoder()
-        let allMovieCategories = showsIPTVMovies ? (try? decoder.decode([XCategory].self, from: cache.movieCategories)) ?? [] : []
-        movieCategories = allMovieCategories.filter { !LiveRules.isAdultCategory($0) }
-        let adultMovies = Set(allMovieCategories.filter(LiveRules.isAdultCategory).map(\.id))
-        movies = (showsIPTVMovies ? (try? decoder.decode([Movie].self, from: cache.movies)) ?? [] : []).filter { !$0.isAdult && !adultMovies.contains($0.categoryId ?? "") }
-        let allSeriesCategories = showsIPTVSeries ? (try? decoder.decode([XCategory].self, from: cache.seriesCategories)) ?? [] : []
-        seriesCategories = allSeriesCategories.filter { !LiveRules.isAdultCategory($0) }
-        let adultSeries = Set(allSeriesCategories.filter(LiveRules.isAdultCategory).map(\.id))
-        series = (showsIPTVSeries ? (try? decoder.decode([Series].self, from: cache.series)) ?? [] : []).filter { !adultSeries.contains($0.categoryId ?? "") }
+        let showAdult = showAdult
+        allMovieCategories = showsIPTVMovies ? (try? decoder.decode([XCategory].self, from: cache.movieCategories)) ?? [] : []
+        movieCategories = allMovieCategories.filter { showAdult || !isAdultCategory($0) }
+        let adultMovies = Set(allMovieCategories.filter(isAdultCategory).map(\.id))
+        movies = (showsIPTVMovies ? (try? decoder.decode([Movie].self, from: cache.movies)) ?? [] : [])
+            .filter { showAdult || (!$0.isAdult && !adultMovies.contains($0.categoryId ?? "")) }
+        allSeriesCategories = showsIPTVSeries ? (try? decoder.decode([XCategory].self, from: cache.seriesCategories)) ?? [] : []
+        seriesCategories = allSeriesCategories.filter { showAdult || !isAdultCategory($0) }
+        let adultSeries = Set(allSeriesCategories.filter(isAdultCategory).map(\.id))
+        series = (showsIPTVSeries ? (try? decoder.decode([Series].self, from: cache.series)) ?? [] : [])
+            .filter { showAdult || !adultSeries.contains($0.categoryId ?? "") }
+    }
+
+    // MARK: Jugendschutz
+
+    static let showAdultKey = "library.showAdult"
+    static let showAdultInRecentKey = "library.showAdultInRecent"
+
+    /// A Jugendschutz setting as stored on this device (off by default); test runs (no keychain)
+    /// and IPTV_SHOWADULT / IPTV_ADULTRECENT=0|1 keep it in memory.
+    static func youthSetting(_ key: String, env: String) -> Bool {
+        #if DEBUG
+        if let value = ProcessInfo.processInfo.environment[env] { return value == "1" }
+        #endif
+        return skipKeychain ? false : UserDefaults.standard.bool(forKey: key)
+    }
+
+    func storeYouthSetting(_ value: Bool, _ key: String) {
+        if !Self.skipKeychain { UserDefaults.standard.set(value, forKey: key) }
+    }
+
+    /// A category whose name marks it as adult content (LiveRules); in debug builds also the ids
+    /// in IPTV_TESTADULTCATEGORIES, as the demo server has no adult category.
+    func isAdultCategory(_ category: XCategory) -> Bool {
+        LiveRules.isAdultCategory(category) || Self.debugAdultCategoryIDs.contains(category.id)
+    }
+
+    static let debugAdultCategoryIDs: Set<String> = {
+        #if DEBUG
+        if let list = ProcessInfo.processInfo.environment["IPTV_TESTADULTCATEGORIES"] {
+            return Set(list.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) })
+        }
+        #endif
+        return []
+    }()
+
+    /// The categories Jugendschutz lists as detected: live, films and series, by name.
+    var detectedAdultCategories: [(kind: String, category: XCategory)] {
+        categories.filter(isAdultCategory).map { (String(localized: "Live TV"), $0) }
+            + allMovieCategories.filter(isAdultCategory).map { (String(localized: "Movies"), $0) }
+            + allSeriesCategories.filter(isAdultCategory).map { (String(localized: "Series"), $0) }
     }
 
     #if DEBUG

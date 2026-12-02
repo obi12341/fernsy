@@ -3,8 +3,9 @@ import FernsyPlayer
 import SwiftUI
 
 /// Settings (design screen `einstellungen`): accounts, adding one, playback languages, the
-/// recordings' padding, the log and the version. No iCloud sync and no youth protection rows
-/// (user decision 2026-10-26).
+/// recordings' padding, hidden categories and channels, youth protection, iCloud, the log and the
+/// version (youth protection since tv-ios-hidden-and-youth-protection; the user reversed the
+/// decision of 2026-10-26 on 2026-12-02).
 struct SettingsScreen: View {
     @EnvironmentObject private var model: TVModel
     @AppStorage(SyncStore.enabledKey) private var syncChoices = true
@@ -59,6 +60,16 @@ struct SettingsScreen: View {
                             }
                             .accessibilityIdentifier("settings.cloud")
                         }
+                        if model.credentials != nil {
+                            NavigationLink { HiddenItemsScreen() } label: {
+                                SettingsRow(title: Text("Hidden"), value: Text("\(model.hiddenCategories.count + model.hiddenChannels.count)"))
+                            }
+                            .accessibilityIdentifier("settings.hidden")
+                        }
+                        NavigationLink { YouthProtectionScreen() } label: {
+                            SettingsRow(title: Text("Youth Protection"), value: Text(model.showAdult ? "Adult Categories Shown" : "Adult Categories Hidden"))
+                        }
+                        .accessibilityIdentifier("settings.youth")
                         NavigationLink { ICloudSettingsScreen() } label: {
                             SettingsRow(title: Text("iCloud"), value: Text(model.iCloudAvailable ? (syncChoices ? "On" : "Off") : "Not Available"))
                         }
@@ -396,6 +407,84 @@ private struct RecordingSettingsScreen: View {
             }
             Text("Scheduled recordings follow the new times. Fernsy records only while it is open on this Apple TV.")
                 .font(.system(size: 22)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 28).padding(.top, 20)
+        }
+    }
+}
+
+/// Settings › Ausgeblendet (tv-ios-hidden-and-youth-protection): the account's hidden categories
+/// and channels; a click shows one again, "Show All" all of them.
+private struct HiddenItemsScreen: View {
+    @EnvironmentObject private var model: TVModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let categories = model.hiddenCategories, channels = model.hiddenChannels
+        SettingsPage(title: "Hidden") {
+            if categories.isEmpty && channels.isEmpty {
+                // A focusable row: a page with nothing to focus does not get Back from the remote
+                // (after "Show All" the focus had nowhere to go and the page could not be left).
+                Button { dismiss() } label: { SettingsRow(title: Text("Nothing is hidden")) }
+                    .accessibilityIdentifier("hidden.empty")
+                Text("Hide a channel or a category with a long press in Live TV or All Categories.")
+                    .font(.system(size: 22)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 28)
+            } else {
+                Button { model.showAllHidden() } label: { SettingsRow(title: Text("Show All")) }
+                    .accessibilityIdentifier("hidden.showAll")
+                Text("Click an entry to show it again.")
+                    .font(.system(size: 22)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 28).padding(.bottom, 10)
+                if !categories.isEmpty {
+                    Text("CATEGORIES").font(.system(size: 20, weight: .bold)).tracking(1.4).opacity(0.5).padding(.horizontal, 28)
+                    ForEach(categories, id: \.id) { category in
+                        Button { model.setHidden(category, false) } label: {
+                            SettingsRow(title: Text(verbatim: category.name), value: Text("Show Again"))
+                        }
+                        .accessibilityIdentifier("hidden.category.\(category.id)")
+                    }
+                }
+                if !channels.isEmpty {
+                    Text("CHANNELS").font(.system(size: 20, weight: .bold)).tracking(1.4).opacity(0.5).padding(.horizontal, 28).padding(.top, 14)
+                    ForEach(channels, id: \.id) { channel in
+                        Button { model.setHidden(channel, false) } label: {
+                            SettingsRow(title: Text(verbatim: channel.name), value: Text("Show Again"))
+                        }
+                        .accessibilityIdentifier("hidden.channel.\(channel.id)")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Settings › Jugendschutz (tv-ios-hidden-and-youth-protection): the Mac's two settings on this
+/// Apple TV only, and the categories detected as adult content.
+private struct YouthProtectionScreen: View {
+    @EnvironmentObject private var model: TVModel
+
+    var body: some View {
+        let detected = model.detectedAdultCategories
+        SettingsPage(title: "Youth Protection") {
+            ChoiceRow(title: Text("Show adult categories"), chosen: model.showAdult) { model.showAdult.toggle() }
+                .accessibilityIdentifier("youth.showAdult")
+            ChoiceRow(title: Text("Show adult channels in Recently Watched"), chosen: model.showAdult && model.showAdultInRecent) {
+                model.showAdultInRecent.toggle()
+            }
+            .disabled(!model.showAdult)
+            .opacity(model.showAdult ? 1 : 0.45)
+            .accessibilityIdentifier("youth.showAdultInRecent")
+            Text("Fernsy detects adult categories by their name and hides them along with their content. This is not a parental lock. Adult channels appear in Recently Watched only when both are on. These settings apply to this Apple TV only.")
+                .font(.system(size: 22)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 28).padding(.bottom, 20)
+            Text("DETECTED CATEGORIES (\(detected.count))").font(.system(size: 20, weight: .bold)).tracking(1.4).opacity(0.5).padding(.horizontal, 28)
+            if detected.isEmpty {
+                Text("None detected").font(.system(size: 24)).foregroundStyle(TVTheme.secondary).padding(.horizontal, 28)
+            } else {
+                // Focusable rows without an action: the Siri Remote scrolls a long list only by focus.
+                ForEach(detected.indices, id: \.self) { index in
+                    Button {} label: {
+                        SettingsRow(title: Text(verbatim: detected[index].category.name), value: Text(verbatim: detected[index].kind))
+                    }
+                    .accessibilityIdentifier("youth.detected.\(detected[index].category.id)")
+                }
+            }
         }
     }
 }
