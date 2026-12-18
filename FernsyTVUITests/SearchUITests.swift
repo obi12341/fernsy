@@ -1,38 +1,21 @@
 import XCTest
 
-/// Search (tvos-library 4.1): the letter row writes the query; typed text finds live shows and
-/// films; a running show plays its channel; shows of hidden channels are not found.
+/// Search (tvos-library 4.1, tvos-native-search): tvOS' own search field takes the query, typed
+/// text finds live shows and films, Down from the keyboard row reaches the results, a running
+/// show plays its channel, and shows of hidden channels are not found.
 final class SearchUITests: FernsyUITestCase {
-    /// The app on its Search tab (IPTV_TAB, faster-ui-tests), with the letter row shown.
+    /// The app on its Search tab (IPTV_TAB, faster-ui-tests), with the system search field shown.
     private func launchSearch(_ extra: [String: String] = [:]) -> XCUIApplication {
         let app = launchDemo(extra.merging(["IPTV_TAB": "search"]) { $1 })
-        XCTAssertTrue(app.buttons["key.a"].waitForExistence(timeout: 30), "no letter row:\n\(app.debugDescription)")
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "no search field:\n\(app.debugDescription)")
         return app
     }
 
-    private func type(_ text: String, _ app: XCUIApplication) {
-        focus(app.buttons["search.field"], in: app, moves: [.down], limit: 4)
-        typeOnKeyboard(text, app)
-    }
-
-    func testFindAndPlay() {
+    func testTypingUpdatesTheResults() {
         let app = launchSearch()
-        // The letter row: "a" then delete.
-        let a = app.buttons["key.a"]
-        // The letter row is what this test checks: from the tab bar down into it, as a user does.
-        showTab("Search", app)
-        pressAndWaitForFocusMove(.down, app)
-        // Many presses along one row: quick presses beat waiting for each focus move here (a focus
-        // query costs about a second), and the row's end stops the focus anyway.
-        for _ in 0..<30 where !a.hasFocus { XCUIRemote.shared.press(.left); Thread.sleep(forTimeInterval: 0.15) }
-        XCTAssertTrue(a.hasFocus, "key a has no focus")
-        XCUIRemote.shared.press(.select)
-        XCTAssertTrue(wait(3) { app.descendants(matching: .any)["search.query"].value as? String == "a" }, "the letter row did not write")
-        for _ in 0..<31 { XCUIRemote.shared.press(.right); Thread.sleep(forTimeInterval: 0.1) }
-        XCUIRemote.shared.press(.select)   // delete
-        XCTAssertTrue(wait(3) { app.descendants(matching: .any)["search.query"].value as? String == "" }, "delete did not remove the letter")
-
-        type("world report", app)
+        typeInSearch("world report", app)
+        XCTAssertTrue(wait(3) { app.searchFields.firstMatch.value as? String == "world report" },
+                      "the search field does not hold the query: \(String(describing: app.searchFields.firstMatch.value))")
         let live = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.live.'"))
         XCTAssertTrue(live.firstMatch.waitForExistence(timeout: 20), "no live results:\n\(app.debugDescription)")
         shot("search", app)
@@ -40,17 +23,17 @@ final class SearchUITests: FernsyUITestCase {
 
     func testFilmsAreFound() {
         let app = launchSearch()
-        type("star", app)
+        typeInSearch("star", app)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.vod.' AND label CONTAINS 'Stardust'")).firstMatch
             .waitForExistence(timeout: 15), "the film Stardust was not found:\n\(app.debugDescription)")
     }
 
     func testRunningShowPlaysItsChannel() {
         let app = launchSearch()
-        type("the", app)
+        typeInSearch("the", app)
         let now = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.live.' AND label CONTAINS 'on now'")).firstMatch
         XCTAssertTrue(now.waitForExistence(timeout: 20), "no running show found")
-        // Down from the field reaches the live row; any show on now will do.
+        // Down from the keyboard row reaches the first result: the live row, any show on now.
         let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
         pressAndWaitForFocusMove(.down, app)
         XCTAssertTrue(focused.identifier.hasPrefix("search.live.") && focused.label.contains("on now"),
@@ -62,7 +45,7 @@ final class SearchUITests: FernsyUITestCase {
 
     func testHiddenChannelsAreNotFound() {
         let app = launchSearch(["IPTV_TESTHIDE": "category:1"])
-        type("world report", app)
+        typeInSearch("world report", app)
         // Kept: real time, it checks that no hidden show turns up.
         Thread.sleep(forTimeInterval: 4)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.live.'")).firstMatch.exists,
@@ -92,15 +75,7 @@ final class StartAndSearchFlowUITests: FernsyUITestCase {
 
     func testSearchOpensAFilm() {
         let app = launchDemo()
-        let tab = app.tabBars.firstMatch.buttons["Search"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 30))
-        for _ in 0..<12 where !tab.hasFocus { XCUIRemote.shared.press(.right); Thread.sleep(forTimeInterval: 0.3) }
-        let field = app.buttons["search.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !field.hasFocus { XCUIRemote.shared.press(.down); Thread.sleep(forTimeInterval: 0.4) }
-        XCUIRemote.shared.press(.select)
-        app.typeText("stardust")
-        XCUIRemote.shared.press(.menu)
+        typeInSearch("stardust", app)
         let hit = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'search.vod.' AND label CONTAINS 'Stardust'")).firstMatch
         XCTAssertTrue(hit.waitForExistence(timeout: 15), "Stardust was not found")
         for _ in 0..<4 where !hit.hasFocus { XCUIRemote.shared.press(.down); Thread.sleep(forTimeInterval: 0.5) }

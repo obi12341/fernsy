@@ -28,13 +28,7 @@ final class VODSwitchUITests: FernsyUITestCase {
         pressAndWaitForFocusMove(.menu, app)
     }
 
-    private func search(_ text: String, _ app: XCUIApplication) {
-        showTab("Search", app)
-        let field = app.buttons["search.field"]
-        for _ in 0..<4 where !field.hasFocus { remote.press(.down); Thread.sleep(forTimeInterval: 0.4) }
-        XCTAssertTrue(field.hasFocus, "the search field has no focus:\n\(app.debugDescription)")
-        typeOnKeyboard(text, app)
-    }
+    private func search(_ text: String, _ app: XCUIApplication) { typeInSearch(text, app, replacing: true) }
 
     func testSwitchingFilmsOffAndOn() {
         let app = launchDemo()

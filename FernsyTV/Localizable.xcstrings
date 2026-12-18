@@ -1273,16 +1273,6 @@
         }
       }
     },
-    "Dictate with the Siri button or type on your iPhone": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktieren mit der Siri-Taste · Eingabe über das iPhone möglich"
-          }
-        }
-      }
-    },
     "Disk": {
       "localizations": {
         "de": {
