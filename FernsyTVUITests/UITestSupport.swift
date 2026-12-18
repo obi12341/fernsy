@@ -276,6 +276,26 @@ extension XCTestCase {
         }
     }
 
+    /// Types `text` into the Search tab's system search field (tvos-native-search): from the tab
+    /// bar Down into the keyboard row, which takes the typing directly. No Back afterwards: there
+    /// is no full-screen keyboard to close, and Back would leave the tab.
+    /// `replacing`: deletes what an earlier search left in the field first.
+    func typeInSearch(_ text: String, _ app: XCUIApplication, replacing: Bool = false) {
+        showTab("Search", app)
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field:\n\(app.debugDescription)")
+        // The tab's screen may still be appearing: Down until the keyboard row has focus (the
+        // keyboard element reports it, not the key).
+        let keyboard = app.keyboards.firstMatch
+        for _ in 0..<3 where !keyboard.hasFocus { pressAndWaitForFocusMove(.down, app) }
+        XCTAssertTrue(keyboard.hasFocus, "the search keyboard has no focus:\n\(app.debugDescription)")
+        var typed = text
+        if replacing, let old = field.value as? String, old != field.placeholderValue {
+            typed = String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count) + text
+        }
+        app.typeText(typed)
+    }
+
     func waitUntil(_ timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {

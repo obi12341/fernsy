@@ -788,7 +788,7 @@ styles in `FernsyTV/Design/TVTheme.swift`; the design is 1920×1080, the Apple T
 | `StartScreen` | `home` | newest item to continue over its backdrop, Continue Watching, Recently Added |
 | `LibraryGridScreen` (in `StartScreen.swift`) | `filme` | IPTV films or series: category, sorting, posters |
 | `FilmScreen`, `SeriesScreen` (`DetailScreens.swift`) | `film`, `serie` | pages for IPTV and Jellyfin items |
-| `JellyfinScreen`, `SearchScreen` (`JellyfinSearchScreens.swift`) | `jellyfin`, `suche` | Jellyfin views; search with letter row and system field |
+| `JellyfinScreen`, `SearchScreen` (`JellyfinSearchScreens.swift`) | `jellyfin`, `suche` | Jellyfin views; search with tvOS' own search field and keyboard row |
 | `VODPlayerScreen` | – | films, episodes, Jellyfin items; next-episode countdown |
 | `ChannelListScreen` | `live` | category column, channel rows, pane with preview and now/next, long-press menu |
 | `AllCategoriesScreen` | `kategorien` | category tiles with country chips, search, pin and hide |

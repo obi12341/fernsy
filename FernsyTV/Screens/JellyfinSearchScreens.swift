@@ -177,60 +177,25 @@ struct TabPillStyle: ButtonStyle {
     }
 }
 
-/// Search (design screen `suche`, design D): a letter row, dictation and iPhone typing through
-/// the system field, and results while typing: live TV shows, then films and series.
+/// Search (design screen `suche`): tvOS' own search field and keyboard row (tvos-native-search),
+/// so the Siri Remote's microphone dictates and a nearby iPhone types straight into the query,
+/// and results while typing below it: live TV shows, then films and series.
 struct SearchScreen: View {
     @EnvironmentObject private var model: TVModel
     @State private var query = ""
     @State private var index = SearchIndex(entries: [])
     @State private var asked: (show: EPGEntry, channel: LiveChannel)?
 
-    static let keys = Array("abcdefghijklmnopqrstuvwxyzäöü").map(String.init) + [" ", "⌫"]
-
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
-                    HStack(spacing: 4) {
-                        Text(verbatim: query).font(.system(size: 44, weight: .semibold))
-                        Rectangle().fill(TVTheme.text).frame(width: 3, height: 44)
-                    }
-                    .frame(minWidth: 200, minHeight: 56)
-                    .accessibilityElement()
-                    .accessibilityIdentifier("search.query")
-                    .accessibilityValue(query)
-                    HStack(spacing: 6) {
-                        ForEach(Self.keys, id: \.self) { key in
-                            Button { type(key) } label: {
-                                Group {
-                                    if key == " " { Image(systemName: "space") } else if key == "⌫" { Image(systemName: "delete.left") } else { Text(verbatim: key) }
-                                }
-                                .font(.system(size: 26, weight: .medium)).frame(width: 50, height: 56)
-                            }
-                            .buttonStyle(TVTileStyle(rest: .clear, radius: 12, scale: 1.1))
-                            .accessibilityIdentifier("key.\(key == " " ? "space" : key == "⌫" ? "delete" : key)")
-                        }
-                    }
-                    .focusSection()
-                    // The query shows above; this line opens tvOS' text entry for it.
-                    TVTextEntry(text: $query, prompt: String(localized: "Search")) {
-                        Text("Dictate with the Siri button or type on your iPhone")
-                            .font(.system(size: 19))
-                            .opacity(0.55)
-                            .padding(.horizontal, 24)
-                            .padding(.vertical, 10)
-                    }
-                    .buttonStyle(TVTileStyle(rest: .clear, radius: 12))
-                    .accessibilityIdentifier("search.field")
-                    // As wide as the letter row: Down from any key reaches it.
-                    .frame(maxWidth: .infinity)
-                    .focusSection()
-                    // A focus section: Down from the centred search line reaches the first hit on the left.
-                    results.frame(maxWidth: .infinity, alignment: .leading).focusSection().padding(.top, 30)
-                }
-                .padding(.horizontal, 90)
-                .padding(.vertical, 20)
+                // A focus section: Down from the keyboard row reaches the first hit on the left.
+                // No side padding: the search container already lines the results up with the
+                // keyboard row.
+                results.frame(maxWidth: .infinity, alignment: .leading).focusSection()
+                    .padding(.vertical, 20)
             }
+            .searchable(text: $query, prompt: Text("Channels, shows, movies, series"))
             .background(TVTheme.background.ignoresSafeArea())
             .foregroundStyle(TVTheme.text)
             .navigationDestination(for: DetailTarget.self) { DetailScreen(target: $0) }
@@ -248,10 +213,6 @@ struct SearchScreen: View {
                 Text("\(item.channel.displayName) · \(TimeSpan.of(item.show)). Records only while Fernsy is open.")
             }
         }
-    }
-
-    private func type(_ key: String) {
-        if key == "⌫" { if !query.isEmpty { query.removeLast() } } else { query += key }
     }
 
     // MARK: Live TV

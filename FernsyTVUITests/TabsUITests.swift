@@ -42,7 +42,7 @@ final class TabsUITests: XCTestCase {
             remote.press(.right)
             XCTAssertTrue(waitForFocus(tabBar.buttons[name]), "\(name) has no focus:\n\(tabBar.debugDescription)")
             let screen = name == "Recordings" ? app.descendants(matching: .any)["recordings.screen"]
-                : name == "Movies" || name == "Series" ? app.buttons["grid.sort.added"] : name == "Search" ? app.buttons["key.a"] : app.buttons["settings.recordings"]
+                : name == "Movies" || name == "Series" ? app.buttons["grid.sort.added"] : name == "Search" ? app.searchFields.firstMatch : app.buttons["settings.recordings"]
             XCTAssertTrue(screen.waitForExistence(timeout: 5), "the \(name) screen did not show")
             attach(name, app)
         }
