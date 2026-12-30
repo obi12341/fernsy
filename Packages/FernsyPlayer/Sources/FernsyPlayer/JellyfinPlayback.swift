@@ -38,6 +38,10 @@ public final class JellyfinPlayback: ObservableObject {
     private let store: JellyfinStore
     private let engine: PlayerEngine
     private let source: JFMediaSource
+    /// A downloaded item's file (jellyfin-offline-downloads design E): played from the device,
+    /// with the stored subtitles and segments.
+    public let localFile: URL?
+    public var isDownloaded: Bool { localFile != nil }
     private var playSessionId: String?
     /// Jellyfin stream indices of the current choice (nil audio = the player's default).
     private var audioIndex: Int?
@@ -58,11 +62,12 @@ public final class JellyfinPlayback: ObservableObject {
     private static let externalTextBase: Int32 = 10_000
     private static let externalBitmapBase: Int32 = 20_000
 
-    private init(item: JFItem, source: JFMediaSource, store: JellyfinStore, engine: PlayerEngine) {
+    private init(item: JFItem, source: JFMediaSource, store: JellyfinStore, engine: PlayerEngine, localFile: URL? = nil) {
         self.item = item
         self.source = source
         self.store = store
         self.engine = engine
+        self.localFile = localFile
     }
 
     private static var stillWatchingLimit: Int {
@@ -79,6 +84,13 @@ public final class JellyfinPlayback: ObservableObject {
 
     /// Loads the item's media information and prepares playback.
     public static func make(itemId: String, store: JellyfinStore, engine: PlayerEngine) async -> JellyfinPlayback? {
+        // A download plays from the device, online too: its stored item describes the file.
+        if let downloads = store.downloads, var stored = downloads.storedItem(itemId), let source = stored.mediaSources?.first,
+           let file = downloads.mediaURL(itemId), FileManager.default.fileExists(atPath: file.path) {
+            if let fresh = store.details[itemId]?.userData { stored.userData = fresh }
+            AppLog.info(.jellyfin, "playing the download of \(itemId.prefix(8)) (\(downloads.download(for: itemId)?.quality.rawValue ?? "?"))")
+            return JellyfinPlayback(item: stored, source: source, store: store, engine: engine, localFile: file)
+        }
         if let entry = prefetched[itemId], Date().timeIntervalSince(entry.at) < prefetchLifetime, store.details[itemId] != nil {
             AppLog.detail(.jellyfin, "using the prefetched details of the next episode")
         } else {
@@ -108,15 +120,7 @@ public final class JellyfinPlayback: ObservableObject {
     // MARK: Decision
 
     /// Why Fernsy cannot play the original itself, or nil.
-    public var transcodeReason: String? {
-        guard let video = streams.first(where: { $0.type == "Video" }) else { return nil }
-        // Profile 5 has no HDR10/SDR base layer: without a Dolby Vision decoder the colours are wrong.
-        if video.videoRangeType == "DOVI" && !DVDecoder.isAvailable { return "Dolby Vision Profil 5" }
-        let codec = (video.codec ?? "").lowercased()
-        if codec == "av1" && !VTIsHardwareDecodeSupported(kCMVideoCodecType_AV1) { return "AV1 ohne Hardware-Decoder" }
-        if !codec.isEmpty && avcodec_find_decoder_by_name(codec) == nil { return "Codec \(codec)" }
-        return nil
-    }
+    public var transcodeReason: String? { JellyfinPlayability.transcodeReason(source) }
 
     // MARK: Start and stop
 
@@ -134,7 +138,9 @@ public final class JellyfinPlayback: ObservableObject {
     public func start(at position: Double) {
         observeEngine()
         chooseTracks()
-        if let reason = transcodeReason {
+        if localFile != nil {
+            startLocal(at: position)
+        } else if let reason = transcodeReason {
             AppLog.info(.jellyfin, "transcode: \(reason)")
             startTranscode(at: position)
         } else if let subtitleIndex, let stream = streams.first(where: { $0.index == subtitleIndex }),
@@ -153,8 +159,16 @@ public final class JellyfinPlayback: ObservableObject {
         }
         #endif
         if item.type == "Episode", let seriesId = item.seriesId {
-            let store = store, itemId = item.id
-            Task { nextEpisode = try? await store.call { client, userId in try await client.nextEpisode(userId: userId, seriesId: seriesId, after: itemId) } }
+            let store = store, itemId = item.id, local = localFile != nil
+            Task {
+                do {
+                    nextEpisode = try await store.call { client, userId in try await client.nextEpisode(userId: userId, seriesId: seriesId, after: itemId) }
+                } catch {
+                    // Offline: only a next episode that is downloaded too (jellyfin-downloads).
+                    guard local else { return }
+                    nextEpisode = store.downloads?.nextDownloadedEpisode(after: itemId).flatMap { store.downloads?.storedItem($0.id) }
+                }
+            }
         }
         if item.type == "Episode" { loadSegments() }
     }
@@ -175,6 +189,8 @@ public final class JellyfinPlayback: ObservableObject {
             #endif
             if let test {
                 segments = JFMediaSegment.parseTestList(test)
+            } else if localFile != nil {
+                segments = store.downloads?.storedSegments(itemId) ?? []
             } else if let cached {
                 segments = cached
             } else {
@@ -314,9 +330,14 @@ public final class JellyfinPlayback: ObservableObject {
             // Below the server's played threshold the stop alone leaves it partly watched.
             let item = item, store = store, position = engine.progress.position
             let send = sender(.stopped, position: position)
+            let local = localFile != nil
             Task {
                 await send()
-                await store.setPlayed(item, true)
+                if local && store.isOffline {
+                    store.recordOfflinePlayback(itemId: item.id, positionSeconds: position, played: true)
+                } else {
+                    await store.setPlayed(item, true)
+                }
                 AppLog.info(.jellyfin, "left in the credits at \(Int(position)) s: marked as played")
             }
         } else if !endReported {
@@ -332,6 +353,27 @@ public final class JellyfinPlayback: ObservableObject {
             try? await Task.sleep(for: .milliseconds(500))
             await store.refreshAfterPlayback(id)
         }
+    }
+
+    /// A download: the file through the same hooks as a direct play, nothing to fall back to.
+    private func startLocal(at position: Double) {
+        guard let localFile else { return }
+        method = .direct
+        var external = ExternalPlayback()
+        external.contactsProvider = false
+        external.methodLabel = String(localized: "Downloaded (on this device)", bundle: .module)
+        external.selectSubtitle = { [weak self] track in self?.selectSubtitle(track) ?? false }
+        external.onOpened = { [weak self] in self?.tracksOpened() }
+        let embeddedSubtitle = subtitleIndex.flatMap { index in streams.first { $0.index == index && $0.isExternal != true } }
+        external.tracks = .explicit(audio: audioIndex.flatMap(streamId(ofJellyfin:)),
+                                    subtitle: embeddedSubtitle?.index.flatMap(streamId(ofJellyfin:)))
+        external.selectAudio = { [weak self] track in
+            guard let self else { return false }
+            self.audioIndex = self.jellyfinIndex(ofStream: track.id)
+            self.report(.progress)
+            return false
+        }
+        engine.load(url: localFile, isLive: false, startAt: position, external: external)
     }
 
     private func startDirect(at position: Double) {
@@ -505,9 +547,15 @@ public final class JellyfinPlayback: ObservableObject {
             return
         }
         let itemId = item.id, sourceId = mediaSourceId, store = store
+        let storedFile = localFile != nil ? store.downloads?.subtitleFile(itemId, index: index) : nil
         Task {
             do {
-                let srt = try await store.call { client, _ in try await client.subtitleSRT(itemId: itemId, mediaSourceId: sourceId, index: index) }
+                let srt: String
+                if let storedFile {
+                    srt = try String(contentsOf: storedFile, encoding: .utf8)
+                } else {
+                    srt = try await store.call { client, _ in try await client.subtitleSRT(itemId: itemId, mediaSourceId: sourceId, index: index) }
+                }
                 let cues = SRTParser.parse(srt)
                 AppLog.detail(.jellyfin, "subtitles \(index): \(cues.count) cues")
                 guard !stopped, subtitleIndex == index else { return }
@@ -600,12 +648,21 @@ public final class JellyfinPlayback: ObservableObject {
         let position = position ?? engine.progress.position
         let item = item.id, source = mediaSourceId, paused = engine.isPaused, transcoding = method == .transcode
         let session = playSessionId, audio = audioIndex, subtitle = subtitleIndex, store = store
+        // A download played while the server is unreachable: its state is kept for later
+        // (jellyfin-offline-downloads design F). Played from the server's threshold on (90 %), for
+        // progress reports too: the last one kept must not undo the end (a report after it).
+        let keepsOffline = localFile != nil && event != .start
+        let played = endReported || (duration.map { position >= $0 * 0.9 } ?? false)
         // Through the store: a rejected token is renewed and the report sent again.
         return {
-            try? await store.call { client, _ in
-                try await client.report(event, itemId: item, mediaSourceId: source, positionSeconds: position, isPaused: paused,
-                                        transcoding: transcoding, playSessionId: session, audioIndex: audio, subtitleIndex: subtitle)
-            }
+            do {
+                try await store.call { client, _ in
+                    try await client.report(event, itemId: item, mediaSourceId: source, positionSeconds: position, isPaused: paused,
+                                            transcoding: transcoding, playSessionId: session, audioIndex: audio, subtitleIndex: subtitle)
+                }
+            } catch is URLError where keepsOffline {
+                store.recordOfflinePlayback(itemId: item, positionSeconds: position, played: played)
+            } catch {}
         }
     }
 

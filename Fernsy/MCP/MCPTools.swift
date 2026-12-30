@@ -286,7 +286,14 @@ final class MCPTools {
             app.play(episode, of: show)
         case ("jellyfin", 2):
             guard app.hasJellyfin else { throw ToolError("No Jellyfin account") }
-            let item = try await app.jellyfin.call { try await $0.item(userId: $1, id: parts[1]) }
+            let item: JFItem
+            do {
+                item = try await app.jellyfin.call { try await $0.item(userId: $1, id: parts[1]) }
+            } catch {
+                // A download plays without the server (jellyfin-offline-downloads).
+                guard let stored = app.jellyfin.downloadedItem(parts[1]) else { throw error }
+                item = stored
+            }
             app.play(jellyfin: item)
         case ("recording", 2):
             guard let id = UUID(uuidString: parts[1]), let recording = app.recorder.recordings.first(where: { $0.id == id }),

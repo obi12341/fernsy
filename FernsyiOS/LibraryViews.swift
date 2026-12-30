@@ -316,6 +316,10 @@ struct FilmPage: View {
                         .buttonStyle(ActionButtonStyle(prominent: false))
                         .accessibilityIdentifier("film.favorite")
                     }
+                    if case .jellyfin(let item) = film {
+                        // jellyfin-offline-downloads: download for watching offline.
+                        JellyfinDownloadControl(store: model.jellyfin, item: jfItem ?? item)
+                    }
                     if position > 0 {
                         Button { play(fromStart: true) } label: { Text("From the Beginning").frame(maxWidth: .infinity) }
                             .buttonStyle(ActionButtonStyle(prominent: false))
@@ -473,34 +477,48 @@ struct SeriesPage: View {
                     if let overview, !overview.isEmpty {
                         Text(verbatim: overview).foregroundStyle(TVTheme.secondary).lineLimit(6)
                     }
-                    if seasonKeys.count > 1 {
-                        Picker("Season", selection: Binding(get: { currentSeason ?? "" }, set: { season = $0 })) {
-                            ForEach(seasonKeys, id: \.self) { key in Text(seasonTitle(key)).tag(key) }
+                    HStack {
+                        if seasonKeys.count > 1 {
+                            Picker("Season", selection: Binding(get: { currentSeason ?? "" }, set: { season = $0 })) {
+                                ForEach(seasonKeys, id: \.self) { key in Text(seasonTitle(key)).tag(key) }
+                            }
+                            .pickerStyle(.menu)
+                            .accessibilityIdentifier("series.season")
                         }
-                        .pickerStyle(.menu)
-                        .accessibilityIdentifier("series.season")
+                        Spacer()
+                        if case .jellyfin = show, let key = currentSeason {
+                            JellyfinSeasonDownloadControl(store: model.jellyfin, episodes: model.jellyfin.episodes[key] ?? [])
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
                 LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(episodes) { episode in
-                        Button { model.play(episode.item) } label: {
-                            HStack(spacing: 12) {
-                                WideCard(title: "", detail: "", image: episode.image, progress: episode.progress,
-                                         watched: episode.watched, upNext: episode.id == nextEpisode?.id, width: 150)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(verbatim: episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                                    Text(verbatim: episode.number).font(.caption).foregroundStyle(TVTheme.tertiary)
+                        HStack(spacing: 4) {
+                            Button { model.play(episode.item) } label: {
+                                HStack(spacing: 12) {
+                                    WideCard(title: "", detail: "", image: episode.image, progress: episode.progress,
+                                             watched: episode.watched, upNext: episode.id == nextEpisode?.id, width: 150)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(verbatim: episode.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                                        Text(verbatim: episode.number).font(.caption).foregroundStyle(TVTheme.tertiary)
+                                    }
+                                    Spacer(minLength: 0)
                                 }
-                                Spacer(minLength: 0)
+                                .contentShape(.rect)
                             }
-                            .contentShape(.rect)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("episode.\(episode.id)")
+                            .accessibilityValue(episode.id == nextEpisode?.id ? "next" : episode.watched ? "watched" : "")
+                            .contextMenu {
+                                if case .jellyfin(let item) = episode.item { JellyfinDownloadMenuEntries(store: model.jellyfin, item: item) }
+                            }
+                            if case .jellyfin(let item) = episode.item {
+                                JellyfinDownloadControl(store: model.jellyfin, item: item, iconOnly: true)
+                            }
                         }
-                        .buttonStyle(.plain)
                         .background(episode.id == showEpisode ? TVTheme.accentLight.opacity(0.18) : .clear, in: .rect(cornerRadius: 10))
                         .id(episode.id)
-                        .accessibilityIdentifier("episode.\(episode.id)")
-                        .accessibilityValue(episode.id == nextEpisode?.id ? "next" : episode.watched ? "watched" : "")
                     }
                 }
                 .padding(.horizontal, 16)

@@ -56,7 +56,7 @@ struct LibraryView: View {
                 }
                 if app.hasJellyfin {
                     Section {
-                        ForEach(LibrarySection.jellyfin) { s in
+                        ForEach(LibrarySection.jellyfin(withDownloads: hasDownloads)) { s in
                             Label(s.title, systemImage: s.icon).tag(s)
                         }
                     } header: {
@@ -70,7 +70,7 @@ struct LibraryView: View {
             // Jellyfin Home has no categories, the guide picks its category from a menu: the
             // column collapses.
             // Detail pages (film, series) give the column's width to the backdrop as well.
-            if section == .start || section == .jellyfinHome || (section == .live && effectiveLiveMode == .guide && !editingLive) || !path.isEmpty {
+            if section == .start || section == .jellyfinHome || section == .jellyfinDownloads || (section == .live && effectiveLiveMode == .guide && !editingLive) || !path.isEmpty {
                 Color.clear.navigationSplitViewColumnWidth(0)
             } else {
                 CategoryColumn(section: section, selection: categoryID, filter: $categoryFilter, editing: section == .live && editingLive)
@@ -218,7 +218,7 @@ struct LibraryView: View {
         guard let target = LibrarySection(rawValue: parts[0]) else { return }
         section = target
         if parts.count > 1 { categoryBySection[target] = parts[1] }
-        if target.isJellyfin {
+        if target.isJellyfin && target != .jellyfinDownloads {
             // IPTV_SCENE=jellyfinFilms[:<category>[:item:<id>]] opens a Jellyfin item's detail: a film
             // or series, or a season or episode from Übersicht's rows, which opens its series
             // (jellyfin-new-season-to-series).
@@ -292,6 +292,8 @@ struct LibraryView: View {
                 JellyfinGridView(kind: .films, categoryID: category)
             case .jellyfinSeries:
                 JellyfinGridView(kind: .series, categoryID: category)
+            case .jellyfinDownloads:
+                JellyfinDownloadsView()
             }
         }
     }
@@ -305,9 +307,13 @@ struct LibraryView: View {
     }
 
     private var availableSections: [LibrarySection] {
-        let sections = (app.credentials != nil ? app.iptvSections : []) + (app.hasJellyfin ? LibrarySection.jellyfin : [])
+        let sections = (app.credentials != nil ? app.iptvSections : [])
+            + (app.hasJellyfin ? LibrarySection.jellyfin(withDownloads: hasDownloads) : [])
         return sections.isEmpty ? [] : [.start] + sections
     }
+
+    /// Downloads in the Jellyfin group while there are any (jellyfin-offline-downloads).
+    private var hasDownloads: Bool { !(jellyfin.downloads?.downloads.isEmpty ?? true) }
 
     private var runningRecordings: Int {
         recorder.recordings.filter { $0.status == .recording }.count
@@ -393,7 +399,7 @@ struct CategoryColumn: View {
             if hidden { selection = allCategoryID }
         }
         .safeAreaInset(edge: .top) {
-            if section != .favorites && section != .recordings && section != .jellyfinHome {
+            if section != .favorites && section != .recordings && section != .jellyfinHome && section != .jellyfinDownloads {
                 TextField("Filter categories", text: $filter)
                     .textFieldStyle(.roundedBorder)
                     .padding(.horizontal, 10)
@@ -459,7 +465,7 @@ struct CategoryColumn: View {
             if app.showsIPTVMovies { rows.append(Row(category: XCategory(id: "movie", name: String(localized: "Movies")), count: movies)) }
             if app.showsIPTVSeries { rows.append(Row(category: XCategory(id: "series", name: String(localized: "Series")), count: shows)) }
             return rows
-        case .start, .jellyfinHome:
+        case .start, .jellyfinHome, .jellyfinDownloads:
             return [Row(category: XCategory(id: allCategoryID, name: String(localized: "Overview")), count: nil)]
         case .jellyfinFilms, .jellyfinSeries:
             let kind: JFKind = section == .jellyfinFilms ? .films : .series

@@ -125,6 +125,9 @@ final class TVModel: ObservableObject {
     #if os(iOS)
     /// Downloaded cloud recordings (offline-recording-downloads), iPad and iPhone only.
     private(set) lazy var downloads: CloudDownloads? = CloudFeature.isEnabled ? CloudDownloads.live(client: cloud.client, keys: cloud.keys) : nil
+    /// Downloaded Jellyfin films and episodes (jellyfin-offline-downloads): the account's store,
+    /// kept by the Jellyfin store with its session.
+    var jellyfinDownloads: JellyfinDownloads? { jellyfin.downloads }
     #endif
     /// The players read its card, countdown and skip button straight from here: its changes are
     /// passed on as the model's (they are rare: a card, a skip range, a notice).

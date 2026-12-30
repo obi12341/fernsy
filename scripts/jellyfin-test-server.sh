@@ -1,7 +1,8 @@
 #!/bin/bash
 # jellyfin-test-server.sh: a throwaway Jellyfin for tests on 127.0.0.1:8097 (container fernsy-jf-fixtures, user
 # fixture / fixture-pass) with an 8-minute film (English subtitle file beside it) and a series of three 2-minute episodes
-# (with chapters, the last one "Credits" at 1:40). A second series, "Later Show", has two seasons of
+# (with chapters, the last one "Credits" at 1:40). The user nodownload / nodownload-pass may not download
+# (jellyfin-offline-downloads). A second series, "Later Show", has two seasons of
 # which Season 1 is watched: Jellyfin's "latest" groups unwatched new episodes, so it lists "Season 2"
 # as a Season item, and the unwatched Fixture Show S01E03 as an Episode (jellyfin-new-season-to-series).
 # --surround adds a library "Surround" with three one-minute films (AC-3 5.1, E-AC-3 5.1,
@@ -107,4 +108,9 @@ curl -sf -X POST "$J/UserItems/$(item Movie 'Fixture Film')/UserData?userId=$UID
 for e in 1 2; do curl -sf -X POST "$J/UserPlayedItems/$(item Episode "Fixture Show S01E0$e")?userId=$UID_" -H "$A" >/dev/null; done
 # Later Show: Season 1 watched, so "latest" shows Season 2 as a Season.
 for e in 1 2; do curl -sf -X POST "$J/UserPlayedItems/$(item Episode "Later Show S01E0$e")?userId=$UID_" -H "$A" >/dev/null; done
-echo "Jellyfin on $J: $n items (fixture / fixture-pass)"
+# A second user whose server does not allow downloads (jellyfin-offline-downloads design G).
+ND=$(curl -sf -X POST "$J/Users/New" -H "$A" -H "$H" -d '{"Name":"nodownload","Password":"nodownload-pass"}' \
+    | python3 -c "import json,sys;print(json.load(sys.stdin)['Id'])")
+curl -sf "$J/Users/$ND" -H "$A" | python3 -c "import json,sys;p=json.load(sys.stdin)['Policy'];p['EnableContentDownloading']=False;print(json.dumps(p))" \
+    | curl -sf -X POST "$J/Users/$ND/Policy" -H "$A" -H "$H" -d @- >/dev/null
+echo "Jellyfin on $J: $n items (fixture / fixture-pass; nodownload / nodownload-pass without downloads)"

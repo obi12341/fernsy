@@ -198,6 +198,7 @@ private struct JellyfinAccountView: View {
                 } footer: {
                     Text("Jellyfin knows where intros, recaps and credits are when a plugin such as Intro Skipper is installed on the server.")
                 }
+                JellyfinDownloadsSettings(store: model.jellyfin)
             }
             Section {
                 Button("Sign Out", role: .destructive) { confirm = true }.accessibilityIdentifier("settings.jellyfinSignOut")
@@ -208,6 +209,11 @@ private struct JellyfinAccountView: View {
         .navigationTitle("Jellyfin Server")
         .confirmationDialog("Sign out of this Jellyfin server?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { model.jellyfin.signOut() }
+        } message: {
+            // jellyfin-offline-downloads: they belong to the account.
+            if model.jellyfin.downloads?.downloads.isEmpty == false {
+                Text("The account's downloads on this device are removed.")
+            }
         }
     }
 }

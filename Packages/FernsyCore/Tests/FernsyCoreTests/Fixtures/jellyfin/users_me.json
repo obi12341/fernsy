@@ -1,0 +1,12 @@
+{
+  "Name": "fixture",
+  "ServerId": "00000000000000000000000000000001",
+  "Id": "00000000000000000000000000000002",
+  "HasPassword": true,
+  "Policy": {
+    "IsAdministrator": true,
+    "EnableContentDownloading": true,
+    "EnableMediaPlayback": true,
+    "EnableVideoPlaybackTranscoding": true
+  }
+}

@@ -631,6 +631,16 @@
         }
       }
     },
+    "The Jellyfin server does not allow downloads for this account.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Jellyfin-Server erlaubt diesem Konto keine Downloads."
+          }
+        }
+      }
+    },
     "The Jellyfin session has expired.": {
       "localizations": {
         "de": {

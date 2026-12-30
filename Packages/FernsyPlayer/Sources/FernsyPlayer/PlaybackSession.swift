@@ -842,6 +842,11 @@ public final class PlaybackSession {
         audioQ.put(.flush(serial: s))
     }
 
+    /// How much earlier a TS file is sought: more than one keyframe distance of Jellyfin's
+    /// transcodes (5 s), so the keyframe at or before the target is reached.
+    static let tsSeekLead = 6.0
+    private var isTSSource: Bool { source.mimeType == "video/mp2t" || source.mimeType == "video/mpeg" }
+
     private func performSeek(to target: Double) {
         guard let fmt else { return }
         lock.lock()
@@ -876,7 +881,11 @@ public final class PlaybackSession {
                 avio_seek(fmt.pointee.pb, buffered.position(ofBufferOffset: entry.offset), SEEK_SET)
             }
         } else {
-            let ts = Int64(target * Double(ffs_time_base()))
+            // MPEG-TS has no index: FFmpeg lands on the first keyframe after the target, up to a
+            // keyframe distance late. A TS file (a downloaded smaller version, a recording) is sought
+            // earlier; prerolling drops what lies before the target (jellyfin-offline-downloads).
+            let lead = !liveTimeline && isTSSource ? Self.tsSeekLead : 0
+            let ts = Int64(max(0, target - lead) * Double(ffs_time_base()))
             if avformat_seek_file(fmt, -1, Int64.min, ts, ts, 0) < 0 {
                 av_seek_frame(fmt, -1, ts, AVSEEK_FLAG_BACKWARD)
             }

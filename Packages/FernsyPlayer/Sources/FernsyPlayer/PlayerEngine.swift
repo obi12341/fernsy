@@ -227,7 +227,10 @@ public final class PlayerEngine: ObservableObject {
         restarts = 0
         recoveries = []
         bufferHistory.reset()
-        start(url: url, mode: .network(isLive: isLive), startAt: startAt)
+        // A downloaded Jellyfin item (jellyfin-offline-downloads design E): from the file, with
+        // the external hooks (tracks, subtitles) of a direct play.
+        let mode: PlaybackSession.Mode = url.isFileURL ? .file(FileByteSource(url: url, isGrowing: { false })) : .network(isLive: isLive)
+        start(url: url, mode: mode, startAt: startAt)
     }
 
     /// A network film or episode that "ends" more than 60 s before its known duration was cut

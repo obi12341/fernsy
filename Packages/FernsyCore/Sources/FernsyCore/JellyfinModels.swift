@@ -87,6 +87,28 @@ public struct JFMediaStream: Codable, Hashable, Sendable {
     public var isDefault: Bool?
     public var isForced: Bool?
     public var title: String?
+    public var height: Int?
+    public var bitRate: Int?
+    public var channels: Int?
+
+    public init(type: String?, codec: String?, language: String?, displayTitle: String?, isExternal: Bool?, index: Int?,
+                videoRangeType: String? = nil, isTextSubtitleStream: Bool? = nil, isDefault: Bool? = nil, isForced: Bool? = nil,
+                title: String? = nil, height: Int? = nil, bitRate: Int? = nil, channels: Int? = nil) {
+        self.type = type
+        self.codec = codec
+        self.language = language
+        self.displayTitle = displayTitle
+        self.isExternal = isExternal
+        self.index = index
+        self.videoRangeType = videoRangeType
+        self.isTextSubtitleStream = isTextSubtitleStream
+        self.isDefault = isDefault
+        self.isForced = isForced
+        self.title = title
+        self.height = height
+        self.bitRate = bitRate
+        self.channels = channels
+    }
 
     /// The stream as a player track with Fernsy's id for it.
     public func track(id: Int32, suffix: String = "") -> MediaTrack {
@@ -103,6 +125,33 @@ public struct JFMediaSource: Codable, Hashable, Sendable {
     public let mediaStreams: [JFMediaStream]?
     public var runTimeTicks: Int64?
     public var transcodingUrl: String?
+    /// The file's size in bytes, and its total bitrate (bit/s).
+    public var size: Int64?
+    public var bitrate: Int?
+
+    public init(id: String?, name: String?, container: String?, mediaStreams: [JFMediaStream]?, runTimeTicks: Int64? = nil,
+                transcodingUrl: String? = nil, size: Int64? = nil, bitrate: Int? = nil) {
+        self.id = id
+        self.name = name
+        self.container = container
+        self.mediaStreams = mediaStreams
+        self.runTimeTicks = runTimeTicks
+        self.transcodingUrl = transcodingUrl
+        self.size = size
+        self.bitrate = bitrate
+    }
+}
+
+/// The signed-in user as `Users/Me` returns it: only what Fernsy reads.
+public struct JFUserMe: Decodable, Sendable {
+    public struct Policy: Decodable, Sendable {
+        public let enableContentDownloading: Bool?
+    }
+    public let id: String
+    public let policy: Policy?
+
+    /// Downloads are allowed unless the server says otherwise.
+    public var canDownload: Bool { policy?.enableContentDownloading ?? true }
 }
 
 public struct JFPlaybackInfo: Decodable, Sendable {

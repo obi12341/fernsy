@@ -10,7 +10,21 @@ import Foundation
 public final class JellyfinStore: ObservableObject {
     @Published public private(set) var session: JFSession? {
         // Its artwork is not the IPTV provider's ("IPTV only with VPN").
-        didSet { ProviderGate.shared.setOwnHost(session.flatMap { URL(string: $0.server)?.host }) }
+        didSet {
+            ProviderGate.shared.setOwnHost(session.flatMap { URL(string: $0.server)?.host })
+            sessionChanged()
+        }
+    }
+    /// The account's downloads (jellyfin-offline-downloads); nil without a session and on the Apple TV.
+    @Published public internal(set) var downloads: JellyfinDownloads?
+    /// The server allows this account to download (design G); kept per account for offline use.
+    @Published public internal(set) var canDownload = true
+    /// Watched states of offline playbacks the server has not heard of yet (design F).
+    public internal(set) var pending: JellyfinPendingState?
+    /// The audio track of a smaller version, by the language settings (Jellyfin stream index).
+    public var chooseDownloadAudio: ([JFMediaStream]) -> Int? = { streams in
+        let audio = streams.filter { $0.type == "Audio" }.compactMap { s in s.index.map { s.track(id: Int32($0)) } }
+        return TrackChooser.choose(audio: audio, subtitles: [], preferences: .settings).audio.map(Int.init)
     }
     /// The server rejected the token (session ended in the dashboard, password changed).
     @Published public private(set) var isExpired = false
@@ -78,8 +92,9 @@ public final class JellyfinStore: ObservableObject {
         #if DEBUG
         debugSignIn()
         #endif
-        // Observers do not run inside init: the restored session's host.
+        // Observers do not run inside init: the restored session's host and downloads.
         ProviderGate.shared.setOwnHost(session.flatMap { URL(string: $0.server)?.host })
+        sessionChanged()
     }
 
     public var client: JellyfinClient? {
@@ -119,6 +134,7 @@ public final class JellyfinStore: ObservableObject {
     public func signOut() {
         AppLog.info(.jellyfin, "signed out")
         if let client { Task { await client.logout() } }
+        if let session { removeDownloads(of: session) }
         if !skipKeychain {
             Keychain.delete(account: Self.keychainAccount)
             Keychain.delete(account: Self.passwordAccount)
@@ -238,6 +254,7 @@ public final class JellyfinStore: ObservableObject {
             #endif
             AppLog.info(.jellyfin, "\(libs.count) libraries, \(films.count) films, \(series.count) series")
             await refreshHome()
+            await serverReached()
         } catch {
             // Offline and expired have their own notices.
             if !(error is CancellationError || error is URLError || (error as? JellyfinError) == .unauthorized) {
@@ -380,7 +397,7 @@ public final class JellyfinStore: ObservableObject {
     }
 
     /// Puts new user data into every list holding the item.
-    private func apply(_ updates: [String: JFUserData]) {
+    func apply(_ updates: [String: JFUserData]) {
         guard !updates.isEmpty else { return }
         func patch(_ list: inout [JFItem]) {
             for i in list.indices { if let data = updates[list[i].id] { list[i].userData = data } }
@@ -527,6 +544,7 @@ public final class JellyfinStore: ObservableObject {
                 try await signIn(server: server, username: user, password: pass)
                 if env["JF_SELFTEST"] != nil { await debugSelfTest() }
                 if let spec = env["JF_TESTMARK"] { await debugMark(spec) }
+                if let spec = env["JF_TESTDOWNLOAD"] { await debugDownloads(spec) }
                 if env["JF_OFFLINE"] != nil {
                     // JF_OFFLINE=1: point the session at an unreachable address (nothing reaches
                     // the server), then refresh and try to mark an unwatched film.
