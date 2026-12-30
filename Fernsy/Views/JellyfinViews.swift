@@ -175,6 +175,10 @@ struct JellyfinItemMenu: View {
                 Task { await jellyfin.setFavorite(item, !item.isFavorite) }
             }
         }
+        if item.type == "Movie" || item.type == "Episode" {
+            Divider()
+            JellyfinDownloadMenuItems(item: item)
+        }
     }
 }
 
@@ -233,6 +237,9 @@ struct JellyfinPoster: View {
                    isFavorite: item.isFavorite, subtitle: item.cardDetail ?? item.year.map(String.init),
                    watched: item.isPlayed, fraction: item.progress,
                    unwatchedCount: item.isSeries ? item.userData?.unplayedItemCount : nil)
+            .overlay(alignment: .topLeading) {
+                if jellyfin.downloads?.isDownloaded(item.id) == true { JellyfinDownloadedMark().padding(8) }
+            }
     }
 }
 
@@ -338,6 +345,7 @@ struct JellyfinFilmDetailView: View {
                 HStack(spacing: 12) {
                     JellyfinPlayButton(item: item)
                     WatchedFavoriteButtons(item: item)
+                    JellyfinDownloadButton(item: item).controlSize(.large)
                 }
                 if let progress = item.progress {
                     ProgressView(value: progress).frame(maxWidth: 320)
@@ -472,6 +480,7 @@ struct JellyfinSeriesDetailView: View {
                         Text(season.name).font(.title2.weight(.semibold))
                     }
                     Spacer()
+                    JellyfinSeasonDownloadButton(season: season, episodes: jellyfin.episodes[seasonId] ?? [])
                     Button(season.isPlayed ? "Mark Season as Unwatched" : "Mark Season as Watched") {
                         Task { await jellyfin.setPlayed(season, !season.isPlayed) }
                     }
@@ -529,6 +538,8 @@ struct JellyfinEpisodeRow: View {
                     if let minutes = episode.runtimeMinutes, minutes > 0 {
                         Text("\(minutes) min").foregroundStyle(.secondary).font(.callout)
                     }
+                    JellyfinDownloadButton(item: episode, compact: true)
+                        .buttonStyle(.borderless)
                     Button {
                         Task { await jellyfin.setPlayed(episode, !episode.isPlayed) }
                     } label: {

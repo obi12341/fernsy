@@ -206,6 +206,25 @@ rejects the token (`JellyfinStore.renewSession`); sign-out removes both. Tested 
 12.2.0; the routes live in `Fernsy/Jellyfin/JellyfinClient.swift`. Debug builds sign in
 without the keychain with `JF_SERVER`, `JF_USER` and `JF_PASS` (`JF_SELFTEST`, `JF_TOKEN`,
 `JF_OFFLINE`, `JF_TESTMARK`, `JF_BADPASS`, `JF_TESTRECOVER` are documented where they are read).
+**Downloads (Mac, iPhone, iPad; jellyfin-offline-downloads).** `FernsyCore/JellyfinDownloads.swift`
+keeps one directory per account, `Application Support/Fernsy/JellyfinDownloads/<cacheKey>/`
+(excluded from backups): `downloads.json` (the queue), `pending.json` (watched states of offline
+playbacks, `JellyfinPendingState`, sent after the next refresh unless the server has a later
+playback) and per item `media.<ext>` with `item.json` (the media source as the file has it),
+`series.json`, `poster.jpg`, `thumb.jpg`, `subtitles/<index>.srt` and `segments.json`. The
+original comes from `Items/{id}/Download` (honours the account's `EnableContentDownloading`), a
+smaller version (1080p 7 Mbit/s, 720p 3 Mbit/s) from a `PlaybackInfo` transcode into MPEG-TS
+with width and height limits; both load one at a time in the background session
+`de.mobilistics.fernsy.jellyfin-downloads` (`BackgroundDownloadTransfer.jellyfin`, the iOS app
+delegate routes by identifier). `JellyfinPlayback` plays a download from its file; the player
+seeks MPEG-TS files with a 6 s lead. The store lives with the session (`JellyfinStore.downloads`);
+sign-out removes the account's directory. Debug switches: `JF_TESTDOWNLOAD=<id>:<original|1080p|720p>,…`
+queues downloads after the debug sign-in, `JF_DOWNLOAD_ALLQUALITIES=1` offers the smaller versions
+for the small fixture files, `JF_FREESPACE=<bytes>` is the free space the check sees,
+`JF_DOWNLOADS_DIR=<path>` another root, `JF_DOWNLOADS_RESET=1` starts without downloads (UI tests).
+On the Mac, a second launch with the same `JF_KEYCHAIN_SUFFIX` and `JF_TESTOFFLINE=1` (without
+`JF_SERVER`) opens the stored session offline.
+
 Debug builds are a separate Jellyfin device (`jellyfin.deviceId.debug`, name "… (Debug)"):
 signing in with the installed app's device id would end its session on the server. Test
 clean-ups delete only the debug device. Debug builds should not touch the keychain while the
@@ -609,6 +628,9 @@ and `SettingsScreen`, iOS's `CloudViews.swift`.
   `IPTV_TESTOFFLINE=requests` fails only the requests while the path says there is network.
   `IPTV_FRESHCATALOG=1` empties Caches at launch, as iOS may do
   (catalog, guide, artwork, cloud details; downloads stay).
+  `JF_TESTOFFLINE=1` does the same and also fails requests to the test Jellyfin on 127.0.0.1
+  (those with Jellyfin's authorization header, which `IPTV_TESTOFFLINE` leaves alone);
+  `JF_TESTOFFLINE=later` starts online, and `set_offline` later takes the test Jellyfin away too.
 - **IPTV only with VPN (vpn-guard).** `ProviderGate` (FernsyShared) holds the setting and asks
   `VPNProbe` at each check which interface carries internet traffic; `XtreamClient`, provider
   streams (`HTTPByteSource` with a gate) and the image pipelines ask it, and `VPNGuardState`
@@ -897,7 +919,8 @@ pinning), guide, player and strip, recordings, settings, Start, grids, film and 
 Jellyfin, search. Tests that need the local test Jellyfin skip without it (CI has none): start it
 with `scripts/jellyfin-test-server.sh` (Docker; container `fernsy-jf-fixtures` on 127.0.0.1:8097,
 user `fixture`, an 8-minute film resuming at 2:30 and three 2-minute episodes of "Fixture Show",
-the first two watched, plus "Later Show" with two seasons of two short episodes, Season 1
+the first two watched, a second user `nodownload` / `nodownload-pass` whose server does not allow
+downloads, plus "Later Show" with two seasons of two short episodes, Season 1
 watched, so Jellyfin's "latest" lists "Season 2" as a season and Fixture Show S01E03 as an
 episode; internet metadata is off for the series library; `--surround` adds a library "Surround" with three one-minute films with one tone per
 channel, AC-3 5.1, E-AC-3 5.1 and FLAC 7.1, as FFmpeg's Dolby encoders stop at 5.1, which the UI

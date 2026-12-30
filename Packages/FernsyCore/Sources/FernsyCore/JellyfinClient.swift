@@ -58,7 +58,7 @@ public struct JellyfinClient {
 
     // MARK: Requests
 
-    private func request(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil,
+    func request(_ method: String, _ path: String, query: [String: String] = [:], body: Data? = nil,
                          session: URLSession = JellyfinClient.session) async throws -> Data {
         guard var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false) else {
             throw JellyfinError.invalidURL
@@ -80,7 +80,7 @@ public struct JellyfinClient {
         return data
     }
 
-    private func get<T: Decodable>(_ path: String, _ query: [String: String] = [:]) async throws -> T {
+    func get<T: Decodable>(_ path: String, _ query: [String: String] = [:]) async throws -> T {
         try Self.decoder.decode(T.self, from: try await request("GET", path, query: query))
     }
 
@@ -173,7 +173,8 @@ public struct JellyfinClient {
 
     public func episodes(userId: String, seriesId: String, seasonId: String) async throws -> [JFItem] {
         let page: JFItemsPage = try await get("Shows/\(seriesId)/Episodes", [
-            "userId": userId, "seasonId": seasonId, "fields": "Overview,PremiereDate",
+            // MediaSources: the sizes of a season download (jellyfin-offline-downloads).
+            "userId": userId, "seasonId": seasonId, "fields": "Overview,PremiereDate,MediaSources",
         ])
         return page.items
     }

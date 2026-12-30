@@ -1332,6 +1332,96 @@
         }
       }
     },
+    "Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladen"
+          }
+        }
+      }
+    },
+    "Download Failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Download Season": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staffel herunterladen"
+          }
+        }
+      }
+    },
+    "Download movies and episodes on their pages to watch them without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade Filme und Folgen auf ihren Seiten herunter, um sie ohne Verbindung anzusehen."
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heruntergeladen"
+          }
+        }
+      }
+    },
+    "Downloaded: plays without a connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heruntergeladen: läuft ohne Verbindung"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird heruntergeladen"
+          }
+        }
+      }
+    },
+    "Downloading %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt %@"
+          }
+        }
+      }
+    },
+    "Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads"
+          }
+        }
+      }
+    },
     "EPG ID": {
       "localizations": {
         "de": {
@@ -1862,6 +1952,16 @@
         }
       }
     },
+    "Not Enough Space": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Speicherplatz"
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "de": {
@@ -1948,6 +2048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rückblick überspringen"
+          }
+        }
+      }
+    },
+    "This Mac cannot play the original offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac kann das Original offline nicht abspielen"
           }
         }
       }
@@ -2772,6 +2882,16 @@
         }
       }
     },
+    "No Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Downloads"
+          }
+        }
+      }
+    },
     "No Entries": {
       "localizations": {
         "de": {
@@ -3582,6 +3702,16 @@
         }
       }
     },
+    "Remove all downloads?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads entfernen?"
+          }
+        }
+      }
+    },
     "Remove from Favorites": {
       "localizations": {
         "de": {
@@ -3788,6 +3918,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Staffel %lld"
+          }
+        }
+      }
+    },
+    "Season Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staffel heruntergeladen"
           }
         }
       }
@@ -4058,6 +4198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Melde dich neu an, um weiterzuschauen."
+          }
+        }
+      }
+    },
+    "Sign out of this Jellyfin server?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von diesem Jellyfin-Server abmelden?"
           }
         }
       }
@@ -4352,6 +4502,26 @@
         }
       }
     },
+    "The download needs about %@ of free space.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Download braucht etwa %@ freien Speicherplatz."
+          }
+        }
+      }
+    },
+    "The movies and episodes downloaded from Jellyfin are removed from this Mac. They stay on the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die von Jellyfin heruntergeladenen Filme und Folgen werden von diesem Mac entfernt. Auf dem Server bleiben sie."
+          }
+        }
+      }
+    },
     "The log is empty.": {
       "localizations": {
         "de": {
@@ -4618,6 +4788,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ansicht"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet"
+          }
+        }
+      }
+    },
+    "Waiting for the Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Server"
           }
         }
       }
@@ -5512,6 +5702,16 @@
         }
       }
     },
+    "Cancel Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download abbrechen"
+          }
+        }
+      }
+    },
     "Cancel Upload": {
       "localizations": {
         "de": {
@@ -5558,6 +5758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesperrte Cloud-Aufnahme"
+          }
+        }
+      }
+    },
+    "The account's downloads on this Mac are removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Downloads dieses Kontos auf diesem Mac werden entfernt."
           }
         }
       }
@@ -5812,6 +6022,16 @@
         }
       }
     },
+    "Remove Season Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads der Staffel entfernen"
+          }
+        }
+      }
+    },
     "Remove Server…": {
       "localizations": {
         "de": {
@@ -5868,6 +6088,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fernsy Server nimmt deine Sendungen rund um die Uhr auf einem Rechner zu Hause auf – einem NAS, einem Heimserver oder einem Raspberry Pi – und legt sie in Fernsy Cloud, auch während dieser Mac aus ist. Gib den Code ein, den er auf seiner Statusseite oder in seinem Log zeigt; er bekommt deine IPTV-Anmeldung und den Schlüssel für Fernsy Cloud, verschlüsselt nur für diesen Server."
+          }
+        }
+      }
+    },
+    "Remove All Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads entfernen"
+          }
+        }
+      }
+    },
+    "Remove All Downloads …": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads entfernen …"
+          }
+        }
+      }
+    },
+    "Remove Download": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download entfernen"
           }
         }
       }

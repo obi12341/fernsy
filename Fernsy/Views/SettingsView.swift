@@ -50,6 +50,8 @@ private struct AccountsSettings: View {
     @AppStorage(SegmentPreferences.skippingKey) private var skipSegments = SegmentPreferences.Skipping.button.rawValue
     @ObservedObject private var vpnGuard = VPNGuardState.shared
     @State private var addingAccount: AccountKind?
+    @State private var confirmJellyfinSignOut = false
+    @State private var confirmRemoveDownloads = false
 
     var body: some View {
         Form {
@@ -116,6 +118,17 @@ private struct AccountsSettings: View {
                         Text("Automatically").tag(SegmentPreferences.Skipping.auto.rawValue)
                         Text("Never").tag(SegmentPreferences.Skipping.never.rawValue)
                     }
+                    if let downloads = jellyfin.downloads, !downloads.downloads.isEmpty {
+                        // jellyfin-offline-downloads: the storage downloads take on this Mac.
+                        LabeledContent("Downloads") {
+                            HStack {
+                                Text(ByteCountFormatter.string(fromByteCount: downloads.usedBytes, countStyle: .file))
+                                    .foregroundStyle(.secondary)
+                                Button("Remove All Downloads …", role: .destructive) { confirmRemoveDownloads = true }
+                                    .accessibilityIdentifier("settings.removeDownloads")
+                            }
+                        }
+                    }
                     HStack {
                         Button("Refresh Library") { Task { await jellyfin.loadLibrary(forceRefresh: true) } }
                             .disabled(jellyfin.isLoading)
@@ -123,7 +136,20 @@ private struct AccountsSettings: View {
                             Button("Sign In Again …") { addingAccount = .jellyfin }
                         }
                         Spacer()
+                        Button("Sign Out", role: .destructive) { confirmJellyfinSignOut = true }
+                            .accessibilityIdentifier("settings.jellyfinSignOut")
+                    }
+                    .confirmationDialog("Sign out of this Jellyfin server?", isPresented: $confirmJellyfinSignOut, titleVisibility: .visible) {
                         Button("Sign Out", role: .destructive) { jellyfin.signOut() }
+                    } message: {
+                        if jellyfin.downloads?.downloads.isEmpty == false {
+                            Text("The account's downloads on this Mac are removed.")
+                        }
+                    }
+                    .confirmationDialog("Remove all downloads?", isPresented: $confirmRemoveDownloads, titleVisibility: .visible) {
+                        Button("Remove All Downloads", role: .destructive) { jellyfin.downloads?.removeAll() }
+                    } message: {
+                        Text("The movies and episodes downloaded from Jellyfin are removed from this Mac. They stay on the server.")
                     }
                 } else {
                     Button("Add Jellyfin Server …") { addingAccount = .jellyfin }

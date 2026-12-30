@@ -10,13 +10,18 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
     case start
     case live, movies, series, favorites, recordings
     case jellyfinHome, jellyfinFilms, jellyfinSeries
+    /// While downloads exist (jellyfin-offline-downloads).
+    case jellyfinDownloads
     var id: String { rawValue }
 
     /// Sections of the IPTV account and of the Jellyfin account (sidebar groups).
     static let iptv: [LibrarySection] = [.live, .movies, .series, .favorites, .recordings]
     static let jellyfin: [LibrarySection] = [.jellyfinHome, .jellyfinFilms, .jellyfinSeries]
 
-    var isJellyfin: Bool { Self.jellyfin.contains(self) }
+    /// The Jellyfin group's entries: Downloads only while there are any.
+    static func jellyfin(withDownloads: Bool) -> [LibrarySection] { withDownloads ? jellyfin + [.jellyfinDownloads] : jellyfin }
+
+    var isJellyfin: Bool { Self.jellyfin.contains(self) || self == .jellyfinDownloads }
 
     var title: String {
         switch self {
@@ -29,6 +34,7 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
         case .jellyfinHome: return String(localized: "Overview")
         case .jellyfinFilms: return String(localized: "Movies")
         case .jellyfinSeries: return String(localized: "Series")
+        case .jellyfinDownloads: return String(localized: "Downloads")
         }
     }
 
@@ -43,6 +49,7 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
         case .jellyfinHome: return "square.grid.2x2"
         case .jellyfinFilms: return "film"
         case .jellyfinSeries: return "tv"
+        case .jellyfinDownloads: return "arrow.down.circle"
         }
     }
 }

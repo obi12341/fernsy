@@ -33,8 +33,8 @@ being recorded on another device is not required.
 
 ### Requirement: Storage on iPhone and iPad
 The app SHALL keep the timeshift buffer and caches only where iOS may delete them, and SHALL
-work when they are gone. Downloaded Fernsy Cloud recordings are not caches: they SHALL be kept
-where iOS does not delete them.
+work when they are gone. Downloaded Fernsy Cloud recordings and Jellyfin downloads are not
+caches: they SHALL be kept where iOS does not delete them.
 
 #### Scenario: Caches cleared
 - **WHEN** iOS removed the app's caches while it was not running
@@ -42,7 +42,7 @@ where iOS does not delete them.
 
 #### Scenario: Downloads kept
 - **WHEN** iOS removed the app's caches while it was not running
-- **THEN** the downloaded cloud recordings are still there and play
+- **THEN** the downloaded cloud recordings and Jellyfin downloads are still there and play
 
 ### Requirement: Development builds of the iPhone and iPad app
 Debug builds SHALL use their own bundle id and the name "Fernsy Dev", start muted, refuse to
@@ -359,12 +359,11 @@ Protokoll (the app log) and the app's version.
 - **THEN** the Filme tab disappears, and Start and the search show no provider films
 
 ### Requirement: Opening without a connection
-With a stored IPTV or Jellyfin account, the app SHALL open into its tabs when it has no
-connection or the server is unreachable, also when the cached catalog is gone. It SHALL show the
-cached content it has and say that there is no connection, instead of the welcome screen or a
-sign-in error. Downloaded recordings SHALL be reachable and play. When the connection returns,
-the app SHALL load the catalog without user action. A stored account whose server rejects the
-sign-in SHALL behave as before.
+With a stored IPTV or Jellyfin account, the app SHALL open into its tabs without a connection or
+with the server unreachable, also when the cached catalog is gone, showing its cached content and
+a no-connection note instead of the welcome screen or a sign-in error. Downloaded recordings and
+Jellyfin downloads SHALL play. When the connection returns, the catalog SHALL load without user
+action. A server that rejects the stored account's sign-in SHALL behave as before.
 
 #### Scenario: Offline with an empty cache
 - **WHEN** iOS removed the app's caches, the iPad is offline, and the user opens Fernsy
@@ -377,6 +376,10 @@ sign-in SHALL behave as before.
 #### Scenario: Password changed
 - **WHEN** the provider rejects the stored account's password while the iPad is online and nothing is cached
 - **THEN** the app shows the welcome screen as before, not the tabs with the no-connection note
+
+#### Scenario: Jellyfin downloads offline
+- **WHEN** the iPhone is offline with a stored Jellyfin account and downloaded episodes, and the user opens Fernsy
+- **THEN** the Jellyfin tab shows with the no-connection note, and its Downloads list the episodes, which play
 
 ### Requirement: Start on iPhone and iPad follows the clock
 While Start is shown, Jetzt live SHALL show the show on now with its progress, moving on to the

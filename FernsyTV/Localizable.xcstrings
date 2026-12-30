@@ -183,6 +183,16 @@
         }
       }
     },
+    "%lld loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld werden geladen"
+          }
+        }
+      }
+    },
     "%lld min": {
       "localizations": {
         "de": {
@@ -933,6 +943,16 @@
         }
       }
     },
+    "No Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Downloads"
+          }
+        }
+      }
+    },
     "No VPN connection": {
       "localizations": {
         "de": {
@@ -949,6 +969,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine erkannt"
+          }
+        }
+      }
+    },
+    "Not Enough Space": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht genug Speicherplatz"
           }
         }
       }
@@ -1583,6 +1613,16 @@
         }
       }
     },
+    "The account's downloads on this device are removed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Downloads dieses Kontos auf diesem Gerät werden entfernt."
+          }
+        }
+      }
+    },
     "Jellyfin": {
       "localizations": {
         "de": {
@@ -1819,6 +1859,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Land"
+          }
+        }
+      }
+    },
+    "No connection to the Jellyfin server. Downloads play on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung zum Jellyfin-Server. Downloads laufen auf diesem Gerät."
           }
         }
       }
@@ -2353,6 +2403,16 @@
         }
       }
     },
+    "Season Downloaded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staffel heruntergeladen"
+          }
+        }
+      }
+    },
     "Sections that are switched off are not loaded or searched. Favorites and resume positions are kept.": {
       "localizations": {
         "de": {
@@ -2613,6 +2673,16 @@
         }
       }
     },
+    "Storage Used": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belegter Speicher"
+          }
+        }
+      }
+    },
     "Streams at a time": {
       "localizations": {
         "de": {
@@ -2733,6 +2803,16 @@
         }
       }
     },
+    "The download needs about %@ of free space.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Download braucht etwa %@ freien Speicherplatz."
+          }
+        }
+      }
+    },
     "The file of this recording is gone; the system may have removed it to free space.": {
       "localizations": {
         "de": {
@@ -2749,6 +2829,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Datei dieser Aufnahme fehlt; tvOS hat sie vermutlich gelöscht, um Speicher frei zu machen."
+          }
+        }
+      }
+    },
+    "The movies and episodes downloaded from Jellyfin are removed from this device. They stay on the server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die von Jellyfin heruntergeladenen Filme und Folgen werden von diesem Gerät entfernt. Auf dem Server bleiben sie."
           }
         }
       }
@@ -2889,6 +2979,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Benutzername"
+          }
+        }
+      }
+    },
+    "Watched": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesehen"
           }
         }
       }
@@ -3573,6 +3673,16 @@
         }
       }
     },
+    "This device cannot play the original offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät kann das Original offline nicht abspielen"
+          }
+        }
+      }
+    },
     "This device does not have the key for your cloud recordings yet. It comes from iCloud of the same Apple ID as on your Mac.": {
       "localizations": {
         "de": {
@@ -3873,6 +3983,16 @@
         }
       }
     },
+    "Remove All Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads entfernen"
+          }
+        }
+      }
+    },
     "Remove Download": {
       "localizations": {
         "de": {
@@ -3923,6 +4043,36 @@
         }
       }
     },
+    "Download Failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Download Season": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staffel herunterladen"
+          }
+        }
+      }
+    },
+    "Download movies and episodes on their pages to watch them without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade Filme und Folgen auf ihren Seiten herunter, um sie ohne Verbindung anzusehen."
+          }
+        }
+      }
+    },
     "Download not possible": {
       "localizations": {
         "de": {
@@ -3939,6 +4089,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht genug Platz auf diesem Gerät: %1$@ nötig, %2$@ frei."
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird heruntergeladen"
+          }
+        }
+      }
+    },
+    "Downloading %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt %@"
           }
         }
       }
@@ -4003,6 +4173,16 @@
         }
       }
     },
+    "Remove Season Downloads": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads der Staffel entfernen"
+          }
+        }
+      }
+    },
     "Remove Server": {
       "localizations": {
         "de": {
@@ -4019,6 +4199,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Server löscht die Schlüssel, die Anmeldung und Aufnahmen, die er noch nicht hochgeladen hat, und zeigt einen neuen Code."
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet"
+          }
+        }
+      }
+    },
+    "Waiting for the Server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Server"
           }
         }
       }
@@ -4149,6 +4349,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wird gekoppelt …"
+          }
+        }
+      }
+    },
+    "Remove all downloads?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Downloads entfernen?"
           }
         }
       }

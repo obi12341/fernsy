@@ -91,6 +91,16 @@
         }
       }
     },
+    "Downloaded (on this device)": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heruntergeladen (auf diesem Gerät)"
+          }
+        }
+      }
+    },
     "Direct (original file)": {
       "localizations": {
         "de": {
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine abspielbaren Spuren gefunden"
+          }
+        }
+      }
+    },
+    "Original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
           }
         }
       }
@@ -577,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%1$@“ läuft zur selben Zeit wie %2$@. Dein Zugang erlaubt %3$lld Stream(s) gleichzeitig. Entferne eine dieser Aufnahmen, um diese Sendung aufzunehmen."
+          }
+        }
+      }
+    },
+    "about %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "etwa %@"
           }
         }
       }

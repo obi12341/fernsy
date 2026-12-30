@@ -31,14 +31,21 @@ public enum CloudDownloadEvent: Sendable {
     case failed(id: String, message: String, status: Int?, resumeData: Data?)
 }
 
-/// The data transfer (a protocol, so tests run without a background session).
+/// The data transfer (a protocol, so tests run without a background session). Cloud downloads
+/// and Jellyfin downloads (jellyfin-offline-downloads design B) each have their own.
 @MainActor
 public protocol CloudDownloadTransfer: AnyObject {
     var onEvent: ((CloudDownloadEvent) -> Void)? { get set }
-    func start(id: String, url: URL, resumeData: Data?)
+    /// A request, so a Jellyfin download sends its authorization header instead of a token in
+    /// the URL.
+    func start(id: String, request: URLRequest, resumeData: Data?)
     func cancel(id: String)
     /// Ids the system still transfers (after a relaunch).
     func running() async -> Set<String>
+}
+
+extension CloudDownloadTransfer {
+    public func start(id: String, url: URL, resumeData: Data?) { start(id: id, request: URLRequest(url: url), resumeData: resumeData) }
 }
 
 /// Downloads of cloud recordings on iPad and iPhone (offline-recording-downloads): one at a
@@ -293,15 +300,27 @@ public final class CloudDownloads {
 }
 
 /// The system's background session (design B): transfers go on while the app is suspended or
-/// closed; the app delegate hands the session's events back through `handleEvents`.
+/// closed; the app delegate hands the session's events back through `handleEvents`. One session
+/// for cloud recordings, one for Jellyfin downloads (jellyfin-offline-downloads design B).
 public final class BackgroundDownloadTransfer: NSObject, CloudDownloadTransfer, URLSessionDownloadDelegate, @unchecked Sendable {
     public static let identifier = "de.mobilistics.fernsy.downloads"
-    @MainActor public static let shared = BackgroundDownloadTransfer()
+    public static let jellyfinIdentifier = "de.mobilistics.fernsy.jellyfin-downloads"
+    @MainActor public static let shared = BackgroundDownloadTransfer(identifier: identifier)
+    @MainActor public static let jellyfin = BackgroundDownloadTransfer(identifier: jellyfinIdentifier)
+    /// Both sessions, for the app delegate.
+    @MainActor public static var all: [BackgroundDownloadTransfer] { [shared, jellyfin] }
+
+    public let identifier: String
+
+    init(identifier: String) {
+        self.identifier = identifier
+        staging = FileManager.default.temporaryDirectory.appendingPathComponent(identifier, isDirectory: true)
+    }
 
     @MainActor public var onEvent: ((CloudDownloadEvent) -> Void)?
     @MainActor private var completion: (() -> Void)?
     private lazy var session: URLSession = {
-        let configuration = URLSessionConfiguration.background(withIdentifier: Self.identifier)
+        let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
         // The user asked for it: no waiting for a charger or Wi-Fi.
         configuration.isDiscretionary = false
         configuration.allowsCellularAccess = true
@@ -309,10 +328,10 @@ public final class BackgroundDownloadTransfer: NSObject, CloudDownloadTransfer, 
         return URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
     }()
     /// Where finished files wait for the store (the system deletes its temporary file at once).
-    private let staging = FileManager.default.temporaryDirectory.appendingPathComponent("CloudDownloads", isDirectory: true)
+    private let staging: URL
 
-    @MainActor public func start(id: String, url: URL, resumeData: Data?) {
-        let task = resumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: url)
+    @MainActor public func start(id: String, request: URLRequest, resumeData: Data?) {
+        let task = resumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: request)
         task.taskDescription = id
         task.resume()
     }
@@ -327,7 +346,7 @@ public final class BackgroundDownloadTransfer: NSObject, CloudDownloadTransfer, 
 
     /// From `application(_:handleEventsForBackgroundURLSession:completionHandler:)`.
     @MainActor public func handleEvents(identifier: String, completion: @escaping () -> Void) {
-        guard identifier == Self.identifier else { return completion() }
+        guard identifier == self.identifier else { return completion() }
         self.completion = completion
         _ = session
     }
@@ -352,7 +371,7 @@ public final class BackgroundDownloadTransfer: NSObject, CloudDownloadTransfer, 
         // Must leave the temporary place before this method returns.
         do {
             try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-            let target = staging.appendingPathComponent("\(id).data")
+            let target = staging.appendingPathComponent("\(id).part")
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: location, to: target)
             send(.finished(id: id, file: target))

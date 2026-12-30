@@ -26,6 +26,8 @@ struct JellyfinView: View {
                 .padding(.horizontal, 16)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("jellyfin.state")
+                // jellyfin-offline-downloads: what plays without the server.
+                JellyfinDownloadsRow(store: store)
                 Picker("View", selection: Binding(get: { page }, set: { page = $0; library = nil })) {
                     ForEach(Page.allCases, id: \.self) { value in Text(Self.title(value)).tag(value) }
                 }
@@ -115,6 +117,13 @@ private struct JellyfinGrid: View {
                                rating: item.communityRating,
                                progress: item.userData?.playedPercentage.flatMap { $0 > 0 ? $0 / 100 : nil },
                                watched: item.type == "Movie" && item.userData?.played == true)
+                        .overlay(alignment: .topLeading) {
+                            if model.jellyfin.downloads?.isDownloaded(item.id) == true {
+                                Image(systemName: "arrow.down.circle.fill").font(.title3)
+                                    .foregroundStyle(.white, TVTheme.accent).padding(6)
+                                    .accessibilityLabel("Downloaded")
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("jellyfin.item.\(item.id)")

@@ -15,7 +15,7 @@ struct CloudDownloadsTests {
         var started: [(id: String, url: URL, resumeData: Data?)] = []
         var cancelled: [String] = []
         var system: Set<String> = []
-        func start(id: String, url: URL, resumeData: Data?) { started.append((id, url, resumeData)); system.insert(id) }
+        func start(id: String, request: URLRequest, resumeData: Data?) { started.append((id, request.url!, resumeData)); system.insert(id) }
         func cancel(id: String) { cancelled.append(id); system.remove(id) }
         func running() async -> Set<String> { system }
     }
@@ -204,10 +204,10 @@ struct CloudDownloadsTests {
     /// needs an app).
     final class ForegroundTransfer: CloudDownloadTransfer {
         var onEvent: ((CloudDownloadEvent) -> Void)?
-        func start(id: String, url: URL, resumeData: Data?) {
+        func start(id: String, request: URLRequest, resumeData: Data?) {
             Task {
                 do {
-                    let (file, response) = try await URLSession.shared.download(from: url)
+                    let (file, response) = try await URLSession.shared.download(for: request)
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                     let target = FileManager.default.temporaryDirectory.appendingPathComponent("live-\(id).data")
                     try? FileManager.default.removeItem(at: target)

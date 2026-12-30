@@ -38,13 +38,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         MainActor.assumeIsolated { AppDelegateOrientation.mask }
     }
 
-    /// A cloud download finished while the app was not running (offline-recording-downloads
-    /// design B): the session's events go to the download store, which then calls back.
+    /// A cloud or Jellyfin download finished while the app was not running
+    /// (offline-recording-downloads and jellyfin-offline-downloads design B): the session's events
+    /// go to its download store, which then calls back.
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
         MainActor.assumeIsolated {
-            AppLog.info(.app, "Fernsy Cloud: background download events for \(identifier)")
-            _ = TVModel.shared.downloads
-            BackgroundDownloadTransfer.shared.handleEvents(identifier: identifier, completion: completionHandler)
+            AppLog.info(.app, "background download events for \(identifier)")
+            if identifier == BackgroundDownloadTransfer.jellyfinIdentifier {
+                _ = TVModel.shared.jellyfinDownloads
+            } else {
+                _ = TVModel.shared.downloads
+            }
+            guard let transfer = BackgroundDownloadTransfer.all.first(where: { $0.identifier == identifier }) else {
+                return completionHandler()
+            }
+            transfer.handleEvents(identifier: identifier, completion: completionHandler)
         }
     }
 }
